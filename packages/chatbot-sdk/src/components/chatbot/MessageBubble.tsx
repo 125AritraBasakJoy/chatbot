@@ -1,5 +1,6 @@
 import type { ChatAction, ChatCitation, ChatMessage } from '../../services/chat/types'
-import { TBL_ICON_URL } from '../../data/trustBankData'
+import { useChatContext } from '../../context'
+import Avatar from './Avatar'
 
 const MiniWaveform = ({ color }: { color: string }) => {
   return (
@@ -51,6 +52,7 @@ const Sources = ({ sources }: { sources: ChatCitation[] }) => (
 )
 
 const MessageBubble = ({ message }: { message: ChatMessage }) => {
+  const config = useChatContext()
   const isBot = message.sender === 'bot'
   const isVoice = !!message.isVoice
 
@@ -58,7 +60,7 @@ const MessageBubble = ({ message }: { message: ChatMessage }) => {
     <div className={`chatbot__message chatbot__message--${isBot ? 'bot' : 'user'}`}>
       {isBot && (
         <div className="chatbot__message-avatar">
-          <img src={TBL_ICON_URL} alt="Trust Bank" />
+          <Avatar src={config.branding.avatarUrl} alt={config.branding.name} />
         </div>
       )}
       <div className={`chatbot__bubble ${isVoice ? (isBot ? 'is-voice-bot' : 'is-voice-user') : ''}`}>

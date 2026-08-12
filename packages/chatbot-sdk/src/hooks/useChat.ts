@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { chatService } from '../services/chat/ChatService'
-import { useAuth } from './useAuth'
+import { useChatApiRef, useChatContext } from '../context'
 import { useVoiceRecognition } from './useVoiceRecognition'
 import { useMicrophoneVolume } from './useMicrophoneVolume'
-import { isLanguageSelectionRequest, containsBangla } from '../services/chat/intents/classifier'
-import { botGreeting as enGreeting, languageConfirm as enConfirm } from '../services/chat/replies.en'
-import { botGreeting as bnGreeting, languageConfirm as bnConfirm } from '../services/chat/replies.bn'
-import type {
-  ChatLanguage,
-  ChatMessage,
-  ChatTurn,
-} from '../services/chat/types'
+import { containsBangla, isLanguageSelectionRequest } from '../services/chat/intents/classifier'
+import type { ChatLanguage, ChatMessage, ChatTurn } from '../services/chat/types'
 
 let idCounter = 0
 const createId = (prefix: string) => `${prefix}-${Date.now()}-${idCounter++}`
@@ -21,9 +14,6 @@ const botMessage = (text: string): ChatMessage => ({
   text,
   timestamp: new Date(),
 })
-
-const GREETINGS: Record<ChatLanguage, string> = { en: enGreeting, bn: bnGreeting }
-const CONFIRMS: Record<ChatLanguage, string> = { en: enConfirm, bn: bnConfirm }
 
 const speakText = (
   text: string,
@@ -69,16 +59,35 @@ const speakText = (
   window.speechSynthesis.speak(utterance)
 }
 
+/** Decides the starting language: auto-select when only one is enabled. */
+const startingLanguage = (
+  features: { languageSelect: boolean },
+  languages: ChatLanguage[],
+): ChatLanguage | null => {
+  if (!features.languageSelect) return languages[0] ?? 'en'
+  if (languages.length === 1) return languages[0]
+  return null
+}
+
+const genericErrorText =
+  'Sorry, the assistant is temporarily unavailable. Please try again in a moment.'
+
 /**
  * Owns all chat state/logic for the widget. The UI components render exactly
  * what this hook exposes, keeping logic fully testable and replaceable.
+ * Reads its config from ChatContext, so engines, identity, and copy are all
+ * supplied by the host via initChat().
  */
 export const useChat = () => {
-  const { user } = useAuth()
+  const config = useChatContext()
+  const apiRef = useChatApiRef()
+
   const [isOpen, setIsOpen] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
   const [isSpinning, setIsSpinning] = useState(false)
-  const [language, setLanguage] = useState<ChatLanguage | null>(null)
+  const [language, setLanguage] = useState<ChatLanguage | null>(() =>
+    startingLanguage(config.features, config.languages),
+  )
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [isTyping, setIsTyping] = useState(false)
@@ -98,6 +107,14 @@ export const useChat = () => {
     setMessages((prev) => [...prev, botMessage(text)])
     setIsTyping(false)
   }, [])
+
+  // Auto-greeting when a language is pre-selected (single-language setups).
+  useEffect(() => {
+    if (!language) return
+    setMessages((prev) =>
+      prev.length === 0 ? [botMessage(config.branding.greeting[language])] : prev,
+    )
+  }, [language, config.branding.greeting])
 
   const send = useCallback(
     async (text?: string, isVoiceMessage?: boolean) => {
@@ -134,8 +151,10 @@ export const useChat = () => {
           text: message.text ?? '',
         }))
 
+      const user = config.getUser?.() ?? null
+
       try {
-        const response = await chatService.respond({
+        const response = await config.service.respond({
           text: messageText,
           hasAttachments: false,
           attachmentNames: [],
@@ -154,7 +173,7 @@ export const useChat = () => {
             sources: response.sources,
             timestamp: new Date(),
             isVoice: isVoiceMessage,
-          }
+          },
         ])
         setIsTyping(false)
         if (isVoiceMessage) {
@@ -176,22 +195,21 @@ export const useChat = () => {
         }
       } catch (error) {
         console.error('[ChatEngine Error]:', error)
-        const errorText = 'Sorry, the assistant is temporarily unavailable. Please try again in a moment.'
         setMessages((prev) => [
           ...prev,
           {
             id: createId('bot'),
             sender: 'bot',
-            text: errorText,
+            text: genericErrorText,
             timestamp: new Date(),
             isVoice: isVoiceMessage,
-          }
+          },
         ])
         setIsTyping(false)
         if (isVoiceMessage) {
           setIsSpeaking(true)
           speakText(
-            errorText,
+            genericErrorText,
             language ?? 'en',
             () => {
               setIsSpeaking(false)
@@ -207,7 +225,7 @@ export const useChat = () => {
         }
       }
     },
-    [input, isTyping, language, messages, user],
+    [input, isTyping, language, messages, config],
   )
 
   const sendRef = useRef(send)
@@ -254,7 +272,7 @@ export const useChat = () => {
     },
     onEnd: () => {
       clearSilenceTimer()
-    }
+    },
   })
 
   useEffect(() => {
@@ -270,9 +288,9 @@ export const useChat = () => {
     (selected: ChatLanguage) => {
       setLanguage(selected)
       const hasMessages = messages.length > 0
-      appendBotMessage(hasMessages ? CONFIRMS[selected] : GREETINGS[selected])
+      appendBotMessage(hasMessages ? config.branding.languageConfirm[selected] : config.branding.greeting[selected])
     },
-    [messages.length, appendBotMessage],
+    [messages.length, appendBotMessage, config.branding],
   )
 
   const showLanguagePicker = useCallback(() => {
@@ -357,10 +375,7 @@ export const useChat = () => {
       setInput('')
       setIsVoiceMode(true)
 
-      const welcomeVoiceIntro =
-        language === 'bn'
-          ? 'হ্যালো! আমি টিবিএল নন্দিনী, ট্রাস্ট ব্যাংকের ভার্চুয়াল সহকারী। আপনাকে কীভাবে সাহায্য করতে পারি?'
-          : 'Hello! I am TBL Nondini, your virtual assistant for Trust Bank. How can I help you today?'
+      const welcomeVoiceIntro = config.branding.voiceWelcome[language ?? 'en']
 
       setIsSpeaking(true)
       speakText(
@@ -373,7 +388,25 @@ export const useChat = () => {
         () => setIsSpeaking(true),
       )
     }
-  }, [voiceSupported, isVoiceMode, isListening, startListening, stopListening, appendBotMessage])
+  }, [
+    voiceSupported,
+    isVoiceMode,
+    isListening,
+    startListening,
+    stopListening,
+    appendBotMessage,
+    language,
+    config.branding.voiceWelcome,
+  ])
+
+  // Expose programmatic control to the instance returned by initChat().
+  useEffect(() => {
+    apiRef.current.open = () => {
+      if (!isOpen) toggle()
+    }
+    apiRef.current.close = close
+    apiRef.current.send = send
+  }, [apiRef, isOpen, toggle, close, send])
 
   return {
     // window
@@ -407,8 +440,8 @@ export const useChat = () => {
     stopSpeaking,
     exitVoiceMode,
     // engine mode
-    engineMode: chatService.mode,
-    isLive: chatService.isLive,
+    engineMode: config.engineMode,
+    isLive: config.isLive,
   }
 }
 

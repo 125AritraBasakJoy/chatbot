@@ -1,11 +1,12 @@
 import { contentRepository } from '../../content/ContentRepository'
 import { retrieveDocuments } from '../retrieval/retrieval'
 import { DocumentAnswerEngine } from './DocumentAnswerEngine'
-import { GeminiEngine, isGeminiConfigured } from './GeminiEngine'
-import { containsBangla } from '../intents/classifier'
-import type { ChatEngine, ChatEngineRequest, ChatEngineResponse } from '../types'
+import { SYSTEM_PROMPT } from './geminiPrompt'
+import { GeminiEngine, containsBangla, type ChatEngine, type ChatEngineRequest, type ChatEngineResponse } from 'chatbot-sdk'
 
 import { isCompetitorBankQuery } from '../retrieval/retrieval'
+
+const geminiApiKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim()
 
 const NO_EVIDENCE_EN =
   'I could not find a specific answer to that in Trust Bank\u2019s documents yet. Please call 16201 / 09611016201 (24/7) or visit a branch for precise help.'
@@ -54,9 +55,13 @@ export class RagEngine implements ChatEngine {
       })),
     }
 
-    if (isGeminiConfigured()) {
+    if (geminiApiKey) {
       try {
-        const gemini = new GeminiEngine()
+        const gemini = new GeminiEngine({
+          apiKey: geminiApiKey,
+          model: (import.meta.env.VITE_GEMINI_MODEL as string | undefined)?.trim() || undefined,
+          systemPrompt: SYSTEM_PROMPT,
+        })
         return await gemini.respond({ ...request, context })
       } catch (err) {
         console.warn('[RagEngine] Gemini API call failed, falling back to document engine:', err)

@@ -1,0 +1,36 @@
+{
+  "name": "chatbot-sdk",
+  "version": "0.1.0",
+  "description": "Reusable, framework-agnostic AI chat widget. React core, embeddable in any site via initChat().",
+  "type": "module",
+  "main": "dist/chatbot-sdk.js",
+  "module": "dist/chatbot-sdk.js",
+  "types": "dist/types/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/chatbot-sdk.js",
+      "default": "./dist/chatbot-sdk.js"
+    }
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "sass": "^1.83.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.3"
+  }
+}

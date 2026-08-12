@@ -1,14 +1,16 @@
+import { useChatContext } from '../../context'
 import ChatLauncher from './ChatLauncher'
 import ChatWindow from './ChatWindow'
 import { useChat } from '../../hooks/useChat'
-import './Chatbot.scss'
 
 const Chatbot = () => {
+  const config = useChatContext()
   const chat = useChat()
 
   return (
     <div
-      className={`chatbot ${chat.isOpen ? 'is-open' : ''} ${chat.isClosing ? 'is-closing' : ''}`}
+      className={`chatbot chatbot--${config.position}${chat.isOpen ? ' is-open' : ''}`}
+      style={{ zIndex: config.zIndex }}
     >
       <ChatWindow chat={chat} />
       <ChatLauncher chat={chat} />

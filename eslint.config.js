@@ -1,7 +1,7 @@
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', '.vite'] },
+  { ignores: ['**/dist', '**/dist/**', '.vite'] },
   tseslint.configs.eslintRecommended,
   tseslint.configs.recommended,
   {

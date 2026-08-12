@@ -1,5 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import type { UseChat } from '../../hooks/useChat'
+import { useChatContext } from '../../context'
+import { IconMicrophone, IconSend, IconStopCircle, IconTimes } from '../icons'
 
 const PLACEHOLDERS: Record<'en' | 'bn', string> = {
   en: 'Type your message...',
@@ -7,6 +9,7 @@ const PLACEHOLDERS: Record<'en' | 'bn', string> = {
 }
 
 const ChatInput = ({ chat }: { chat: UseChat }) => {
+  const config = useChatContext()
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault()
@@ -26,7 +29,7 @@ const ChatInput = ({ chat }: { chat: UseChat }) => {
             title="Return to text chat"
             aria-label="Return to text chat"
           >
-            <i className="pi pi-times"></i>
+            <IconTimes />
           </button>
           <div className="chatbot__voice-waveform-container">
             <div className="chatbot__voice-waveform">
@@ -52,29 +55,31 @@ const ChatInput = ({ chat }: { chat: UseChat }) => {
               aria-label="Stop bot speech response"
               title="Stop bot speech response"
             >
-              <i className="pi pi-stop-circle"></i>
+              <IconStopCircle />
             </button>
           ) : (
             <button
               className={`chatbot__voice-mic-btn ${chat.isListening ? 'is-active' : ''}`}
               onClick={chat.toggleVoice}
-              aria-label={chat.isListening ? "Stop recording and send" : "Start recording"}
-              title={chat.isListening ? "Stop recording and send" : "Start recording"}
+              aria-label={chat.isListening ? 'Stop recording and send' : 'Start recording'}
+              title={chat.isListening ? 'Stop recording and send' : 'Start recording'}
             >
-              <i className="pi pi-microphone"></i>
+              <IconMicrophone />
             </button>
           )}
         </div>
       ) : (
         <div className="chatbot__input-group">
-          <button
-            className="chatbot__tool-btn"
-            onClick={chat.toggleVoice}
-            title={chat.voiceSupported ? 'Voice input' : 'Voice input (coming soon)'}
-            aria-label="Voice input"
-          >
-            <i className="pi pi-microphone"></i>
-          </button>
+          {config.features.voice && (
+            <button
+              className="chatbot__tool-btn"
+              onClick={chat.toggleVoice}
+              title={chat.voiceSupported ? 'Voice input' : 'Voice input (coming soon)'}
+              aria-label="Voice input"
+            >
+              <IconMicrophone />
+            </button>
+          )}
 
           <input
             type="text"
@@ -91,7 +96,7 @@ const ChatInput = ({ chat }: { chat: UseChat }) => {
               onClick={() => chat.send()}
               aria-label="Send message"
             >
-              <i className="pi pi-send"></i>
+              <IconSend />
             </button>
           )}
         </div>
