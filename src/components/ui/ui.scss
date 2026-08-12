@@ -1,0 +1,331 @@
+// =============================================
+// Trust Bank - Shared UI Components
+// =============================================
+
+// ----- Page Header -----
+.tbl-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+
+  &__title {
+    font-size: 28px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__badge {
+    display: inline-block;
+    background: var(--tbl-lime);
+    color: var(--tbl-dark-green);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  &__subtitle {
+    color: #555;
+    max-width: 640px;
+    font-size: 14px;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}
+
+// ----- Stat Card -----
+.tbl-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--tbl-white);
+  border: 1px solid #e2e2e2;
+  border-left: 4px solid var(--tbl-medium-green);
+  border-radius: 8px;
+  padding: 18px 20px;
+  transition: box-shadow 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 100, 0, 0.08);
+  }
+
+  &--orange { border-left-color: var(--tbl-dark-orange); }
+  &--lime { border-left-color: var(--tbl-lime); }
+  &--neutral { border-left-color: #999; }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: var(--tbl-pale-green);
+    color: var(--tbl-dark-green);
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  &--orange &__icon {
+    background: #fdecec;
+    color: var(--tbl-dark-orange);
+  }
+
+  &--lime &__icon {
+    background: #f0f7e8;
+    color: var(--tbl-lime);
+  }
+
+  &--neutral &__icon {
+    background: #f0f0f0;
+    color: #666;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__label {
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #888;
+    letter-spacing: 0.5px;
+  }
+
+  &__value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--tbl-dark-green);
+  }
+
+  &__trend {
+    font-size: 12px;
+    color: #666;
+  }
+}
+
+// ----- Section Card -----
+.tbl-section-card {
+  background: var(--tbl-white);
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+  overflow: hidden;
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    border-bottom: 1px solid #ececec;
+    background: #fafafa;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 16px;
+    color: var(--tbl-dark-green);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__body {
+    padding: 20px;
+  }
+}
+
+// ----- Status Pill -----
+.tbl-status-pill {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+
+  &--draft { background: #eee; color: #555; }
+  &--pendingReview { background: #fff3cd; color: #856404; }
+  &--published { background: #d4edda; color: #155724; }
+  &--archived { background: #f8d7da; color: #721c24; }
+  &--active { background: #d4edda; color: #155724; }
+  &--completed { background: #d4edda; color: #155724; }
+  &--prepared { background: #fff3cd; color: #856404; }
+}
+
+// ----- Empty State -----
+.tbl-empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #777;
+
+  &__icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    color: var(--tbl-lime);
+  }
+
+  &__title {
+    font-size: 16px;
+    color: var(--tbl-dark-green);
+    margin-bottom: 6px;
+  }
+
+  &__desc {
+    font-size: 14px;
+    max-width: 420px;
+    margin: 0 auto 16px;
+  }
+
+  &__action {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+// ----- Compliance banner -----
+.tbl-compliance-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f0f7e8;
+  border: 1px solid var(--tbl-light-green);
+  border-left: 4px solid var(--tbl-lime);
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--tbl-dark-green);
+  margin-top: 20px;
+
+  i {
+    color: var(--tbl-lime);
+    font-size: 16px;
+  }
+}
+
+// ----- Quick action card -----
+.tbl-quick-action {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--tbl-white);
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+  padding: 20px;
+  text-decoration: none;
+  color: var(--tbl-dark);
+  transition: all 0.3s ease;
+
+  &:hover {
+    border-color: var(--tbl-medium-green);
+    box-shadow: 0 4px 12px rgba(0, 100, 0, 0.1);
+    transform: translateY(-2px);
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: var(--tbl-pale-green);
+    color: var(--tbl-dark-green);
+    font-size: 18px;
+  }
+
+  &__label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tbl-dark-green);
+  }
+
+  &__desc {
+    font-size: 12px;
+    color: #777;
+  }
+
+  &__badge {
+    display: inline-block;
+    background: var(--tbl-dark-orange);
+    color: var(--tbl-white);
+    border-radius: 10px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-left: 6px;
+  }
+}
+
+// ----- Activity list -----
+.tbl-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f0;
+
+    &:last-child { border-bottom: none; }
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--tbl-pale-green);
+    color: var(--tbl-dark-green);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  &__text {
+    flex: 1;
+    font-size: 14px;
+    color: #444;
+  }
+
+  &__time {
+    font-size: 12px;
+    color: #999;
+    white-space: nowrap;
+  }
+}
+
+// ----- Responsive -----
+@media (max-width: 768px) {
+  .tbl-page-header {
+    flex-direction: column;
+  }
+
+  .tbl-stat-card {
+    padding: 14px 16px;
+  }
+}

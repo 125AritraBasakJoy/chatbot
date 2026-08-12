@@ -1,0 +1,15 @@
+import type { UseChat } from '../../hooks/useChat'
+import MessageBubble from './MessageBubble'
+import TypingIndicator from './TypingIndicator'
+
+const MessageList = ({ chat }: { chat: UseChat }) => (
+  <div className="chatbot__messages">
+    {chat.messages.map((message) => (
+      <MessageBubble key={message.id} message={message} />
+    ))}
+    {chat.isTyping && <TypingIndicator />}
+    <div ref={chat.messagesEndRef} />
+  </div>
+)
+
+export default MessageList

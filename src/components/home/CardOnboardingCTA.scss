@@ -1,0 +1,49 @@
+.card-onboarding-cta {
+  background: linear-gradient(135deg, var(--tbl-medium-green) 0%, var(--tbl-dark-green) 100%);
+  padding: 46px 0;
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  &__copy {
+    max-width: 640px;
+  }
+
+  &__title {
+    color: var(--tbl-white);
+    font-size: 26px;
+    margin-bottom: 8px;
+  }
+
+  &__text {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 15px;
+    margin: 0;
+  }
+
+  &__button {
+    display: inline-block;
+    padding: 14px 34px;
+    background-color: var(--tbl-lime);
+    border: 2px solid var(--tbl-lime);
+    color: var(--tbl-white);
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &:hover,
+    &:focus {
+      background-color: var(--tbl-dark-orange);
+      border-color: var(--tbl-dark-orange);
+      color: var(--tbl-white);
+    }
+  }
+}

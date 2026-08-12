@@ -1,0 +1,82 @@
+.topbar {
+  background-color: var(--tbl-medium-green);
+  color: var(--tbl-white);
+  font-size: 13px;
+  padding: 6px 0;
+
+  &__container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__tagline {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  &__login {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  &__session {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  &__welcome {
+    color: var(--tbl-white);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  &__logout {
+    background: transparent;
+    border: 1.5px solid var(--tbl-white);
+    color: var(--tbl-white);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 14px;
+    cursor: pointer;
+    border-radius: 4px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background-color: var(--tbl-lime);
+      border-color: var(--tbl-lime);
+      color: var(--tbl-dark-green);
+    }
+  }
+
+  &__login-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    img {
+      height: 14px;
+      width: 14px;
+    }
+
+    a {
+      color: var(--tbl-white);
+      font-size: 12px;
+
+      &:hover {
+        color: var(--tbl-lime);
+      }
+    }
+  }
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
