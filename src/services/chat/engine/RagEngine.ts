@@ -2,7 +2,7 @@ import { contentRepository } from '../../content/ContentRepository'
 import { retrieveDocuments } from '../retrieval/retrieval'
 import { DocumentAnswerEngine } from './DocumentAnswerEngine'
 import { SYSTEM_PROMPT } from './geminiPrompt'
-import { GeminiEngine, containsBangla, type ChatEngine, type ChatEngineRequest, type ChatEngineResponse } from 'chatbot-sdk'
+import { GeminiEngine, containsBangla, type ChatEngine, type ChatEngineRequest, type ChatEngineResponse } from '@125aritrabasakjoy/chatbot-sdk'
 
 import { isCompetitorBankQuery } from '../retrieval/retrieval'
 

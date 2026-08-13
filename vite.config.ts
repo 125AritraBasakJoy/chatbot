@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      'chatbot-sdk': fileURLToPath(new URL('./packages/chatbot-sdk/src/index.ts', import.meta.url)),
+      '@125aritrabasakjoy/chatbot-sdk': fileURLToPath(new URL('./packages/chatbot-sdk/src/index.ts', import.meta.url)),
     },
   },
 })

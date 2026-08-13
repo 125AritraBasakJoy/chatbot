@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { initChat } from 'chatbot-sdk'
+import { initChat } from '@125aritrabasakjoy/chatbot-sdk'
 import { createTblChatService } from './tblChatService'
 import { TBL_ICON_URL } from '../data/trustBankData'
 import { useAuth } from '../hooks/useAuth'

@@ -1,7 +1,25 @@
 {
-  "name": "chatbot-sdk",
+  "name": "@125aritrabasakjoy/chatbot-sdk",
   "version": "0.1.0",
   "description": "Reusable, framework-agnostic AI chat widget. React core, embeddable in any site via initChat().",
+  "license": "MIT",
+  "keywords": [
+    "chatbot",
+    "chat-widget",
+    "ai",
+    "assistant",
+    "react",
+    "widget",
+    "embeddable"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/125AritraBasakJoy/chatbot.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com/"
+  },
   "type": "module",
   "main": "dist/chatbot-sdk.js",
   "module": "dist/chatbot-sdk.js",

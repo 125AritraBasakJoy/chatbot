@@ -1,4 +1,4 @@
-import type { ChatLanguage } from 'chatbot-sdk'
+import type { ChatLanguage } from '@125aritrabasakjoy/chatbot-sdk'
 
 export type JourneyId =
   | 'pinChange'

@@ -1,6 +1,6 @@
 import { contentRepository } from '../../content/ContentRepository'
 import { retrieveDocuments, snippet } from '../retrieval/retrieval'
-import { containsBangla, type ChatEngine, type ChatEngineRequest, type ChatEngineResponse } from 'chatbot-sdk'
+import { containsBangla, type ChatEngine, type ChatEngineRequest, type ChatEngineResponse } from '@125aritrabasakjoy/chatbot-sdk'
 
 const FALLBACK_EN =
   'I could not find an answer to that in Trust Bank\u2019s documents. For accurate help, please call our 24/7 call center at 16201 or 09611016201, or visit the nearest branch.'

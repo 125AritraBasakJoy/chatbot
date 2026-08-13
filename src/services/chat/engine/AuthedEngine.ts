@@ -8,14 +8,14 @@ import {
 } from '../journeys'
 import { prepareSecureAction } from '../secureLinks'
 import { RagEngine } from './RagEngine'
-import { detectIntent, containsBangla } from 'chatbot-sdk'
+import { detectIntent, containsBangla } from '@125aritrabasakjoy/chatbot-sdk'
 import type {
   ChatAction,
   ChatEngine,
   ChatEngineRequest,
   ChatEngineResponse,
   ChatLanguage,
-} from 'chatbot-sdk'
+} from '@125aritrabasakjoy/chatbot-sdk'
 
 interface JourneySession {
   journey: Journey

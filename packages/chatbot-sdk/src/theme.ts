@@ -15,6 +15,7 @@ export const DEFAULT_THEME: ThemeVars = {
   '--chatbot-white': '#ffffff',
   '--chatbot-gray': '#f4f4f4',
   '--chatbot-danger': '#c86303',
+  '--chatbot-radius': '12px',
   '--chatbot-font': "'Roboto','Helvetica Neue',Arial,sans-serif",
 }
 

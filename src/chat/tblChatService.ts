@@ -1,4 +1,4 @@
-import type { ChatEngine, ChatEngineRequest, ChatEngineResponse } from 'chatbot-sdk'
+import type { ChatEngine, ChatEngineRequest, ChatEngineResponse } from '@125aritrabasakjoy/chatbot-sdk'
 import { RagEngine } from '../services/chat/engine/RagEngine'
 import { AuthedEngine } from '../services/chat/engine/AuthedEngine'
 

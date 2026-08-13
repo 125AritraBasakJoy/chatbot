@@ -15,7 +15,7 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "chatbot-sdk": ["./packages/chatbot-sdk/src/index.ts"]
+      "@125aritrabasakjoy/chatbot-sdk": ["./packages/chatbot-sdk/src/index.ts"]
     },
 
     /* Linting */

@@ -8,13 +8,13 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "npm run build -w chatbot-sdk && tsc -b && vite build",
+    "build": "npm run build -w @125aritrabasakjoy/chatbot-sdk && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:sdk": "npm run build -w chatbot-sdk"
+    "build:sdk": "npm run build -w @125aritrabasakjoy/chatbot-sdk"
   },
   "dependencies": {
-    "chatbot-sdk": "*",
+    "@125aritrabasakjoy/chatbot-sdk": "*",
     "primeicons": "^7.0.0",
     "primereact": "^10.8.5",
     "react": "^18.3.1",
