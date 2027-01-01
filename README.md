@@ -125,19 +125,19 @@ export class ChatWidgetComponent implements AfterViewInit, OnDestroy {
 }
 ```
 
-## Deploying to Netlify (Hide API Keys Safely)
+## Deploying to Vercel (Hide API Keys Safely)
 
-This repo includes [netlify.toml](file:///home/joy/chatbot/netlify.toml) and [netlify/functions/chat.ts](file:///home/joy/chatbot/netlify/functions/chat.ts) powered by `@125aritrabasakjoy/chatbot-sdk/server`:
+This repo includes [vercel.json](file:///home/joy/chatbot/vercel.json) and [api/chat.ts](file:///home/joy/chatbot/api/chat.ts) powered by `@125aritrabasakjoy/chatbot-sdk/server`:
 
-1. Deploy this repo to Netlify (build command: `npm run build`, publish dir: `dist`).
-2. Add `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in **Netlify Site Settings → Environment variables**.
+1. Import this repo into **Vercel** (build command: `npm run build`, output directory: `dist`).
+2. Add `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in **Vercel Project Settings → Environment Variables**.
 3. On your frontend, point `initChat` to the serverless proxy:
 
 ```ts
 initChat({
   container: '#chat-widget',
   engineMode: 'api',
-  apiUrl: '/.netlify/functions/chat',
+  apiUrl: '/api/chat',
 })
 ```
 

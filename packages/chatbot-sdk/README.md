@@ -269,19 +269,22 @@ git push origin main --tags
 
 ---
 
-## Server Proxy Helper (Hide API Keys on Netlify / Next.js / Edge)
+## Server Proxy Helper (Hide API Keys on Vercel / Next.js / Edge)
 
 Never ship LLM API keys in browser code in production. Use `@125aritrabasakjoy/chatbot-sdk/server`:
 
 ```ts
-// netlify/functions/chat.ts (or app/api/chat/route.ts in Next.js)
+// api/chat.ts (Vercel Function or Next.js App Router)
 import { createChatProxyHandler } from '@125aritrabasakjoy/chatbot-sdk/server'
 
-export default createChatProxyHandler({
+const handler = createChatProxyHandler({
   provider: 'gemini', // or 'openai'
   apiKey: process.env.GEMINI_API_KEY!,
   model: 'gemini-3.5-flash-lite',
 })
+
+export const POST = (req: Request) => handler(req)
+export const OPTIONS = (req: Request) => handler(req)
 ```
 
 Then point the widget at your proxy endpoint:
@@ -290,6 +293,6 @@ Then point the widget at your proxy endpoint:
 initChat({
   container: '#chat-widget',
   engineMode: 'api',
-  apiUrl: '/.netlify/functions/chat', // or '/api/chat'
+  apiUrl: '/api/chat',
 })
 ```

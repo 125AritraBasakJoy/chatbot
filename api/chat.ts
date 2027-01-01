@@ -8,4 +8,10 @@ const handler = createChatProxyHandler({
     'You are a helpful, concise AI assistant. Answer in the user’s language (English, Bangla, or Banglish).',
 })
 
-export default handler
+export function POST(request: Request): Promise<Response> {
+  return handler(request)
+}
+
+export function OPTIONS(request: Request): Promise<Response> {
+  return handler(request)
+}

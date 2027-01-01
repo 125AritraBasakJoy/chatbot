@@ -146,18 +146,21 @@ initChat({
   },
   {
     id: 'server',
-    label: 'Netlify / Server Proxy',
-    filename: 'netlify/functions/chat.ts',
+    label: 'Vercel / Server Proxy',
+    filename: 'api/chat.ts',
     description:
-      'Keep your Gemini or OpenAI API keys strictly on the server using @125aritrabasakjoy/chatbot-sdk/server (works on Netlify Functions, Next.js App Router, and Cloudflare Workers).',
-    code: `// 1. Server handler (netlify/functions/chat.ts)
+      'Keep your Gemini or OpenAI API keys strictly on the server using @125aritrabasakjoy/chatbot-sdk/server (works on Vercel Functions, Next.js App Router, and Cloudflare Workers).',
+    code: `// 1. Server handler (api/chat.ts on Vercel)
 import { createChatProxyHandler } from '@125aritrabasakjoy/chatbot-sdk/server'
 
-export default createChatProxyHandler({
+const handler = createChatProxyHandler({
   provider: 'gemini', // or 'openai'
   apiKey: process.env.GEMINI_API_KEY!,
   model: 'gemini-3.5-flash-lite',
 })
+
+export const POST = (req: Request) => handler(req)
+export const OPTIONS = (req: Request) => handler(req)
 
 // 2. Frontend widget (no API key in browser!)
 import { initChat } from '@125aritrabasakjoy/chatbot-sdk'
@@ -165,7 +168,7 @@ import { initChat } from '@125aritrabasakjoy/chatbot-sdk'
 initChat({
   container: '#chat-widget',
   engineMode: 'api',
-  apiUrl: '/.netlify/functions/chat',
+  apiUrl: '/api/chat',
 })`,
   },
   {

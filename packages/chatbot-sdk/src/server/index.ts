@@ -26,7 +26,7 @@ const corsHeaders = (origin: string | null, allowed?: string[]): Record<string, 
 }
 
 /**
- * Standard Web Request -> Response proxy handler for Netlify Functions,
+ * Standard Web Request -> Response proxy handler for Vercel Functions,
  * Next.js App Router, Cloudflare Workers, Deno, and Bun.
  * Keeps LLM API keys strictly on the server.
  */

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Shadow DOM Isolation** (`shadowDom: true` by default) to prevent host CSS resets from affecting the widget.
-- **Server Proxy Helper** (`@125aritrabasakjoy/chatbot-sdk/server` exporting `createChatProxyHandler`) for Netlify Functions, Next.js App Router, Cloudflare Workers, and Node/Edge runtimes.
+- **Server Proxy Helper** (`@125aritrabasakjoy/chatbot-sdk/server` exporting `createChatProxyHandler`) for Vercel Functions, Next.js App Router, Cloudflare Workers, and Node/Edge runtimes.
 - **Zero-AI `RuleEngine`** & handler-enabled `MockEngine` for deterministic e-commerce/admin queries.
 - **`OpenAICompatibleEngine`** supporting OpenAI, Groq, OpenRouter, and Ollama with SSE streaming.
 - **`GeminiEngine.respondStream`** (`gemini-3.5-flash-lite` default, `streamGenerateContent?alt=sse`) and `AbortSignal` cancellation (`stopGenerating()` / `instance.stop()`).
