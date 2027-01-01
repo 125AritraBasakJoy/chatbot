@@ -11,6 +11,7 @@ export interface ChatApi {
   close(): void
   send(text: string): void
   clearHistory(): void
+  stop(): void
 }
 
 export interface ChatInstance {
@@ -19,6 +20,7 @@ export interface ChatInstance {
   close(): void
   send(text: string): void
   clearHistory(): void
+  stop(): void
 }
 
 const resolveContainer = (target: string | HTMLElement): HTMLElement => {
@@ -28,6 +30,23 @@ const resolveContainer = (target: string | HTMLElement): HTMLElement => {
     throw new Error(`[chatbot-sdk] Container not found: ${String(target)}`)
   }
   return element
+}
+
+const resolveMountTarget = (
+  host: HTMLElement,
+  useShadowDom: boolean,
+): { mountEl: HTMLElement; shadowRoot?: ShadowRoot } => {
+  if (!useShadowDom || typeof host.attachShadow !== 'function') {
+    return { mountEl: host }
+  }
+  const shadowRoot = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
+  let mountEl = shadowRoot.querySelector('[data-chatbot-mount]') as HTMLElement | null
+  if (!mountEl) {
+    mountEl = document.createElement('div')
+    mountEl.setAttribute('data-chatbot-mount', '')
+    shadowRoot.appendChild(mountEl)
+  }
+  return { mountEl, shadowRoot }
 }
 
 interface RootRecord {
@@ -40,26 +59,27 @@ const roots = new WeakMap<HTMLElement, RootRecord>()
 
 /**
  * Mounts the chat widget into any DOM element (React, Vue, Angular, plain
- * HTML — any host). Returns a handle for destroy/programmatic control.
+ * HTML — any host). Uses Shadow DOM by default for complete CSS isolation.
  */
 export const initChat = (config: ChatSdkConfig): ChatInstance => {
   const container = resolveContainer(config.container)
   const resolved = resolveConfig(config)
+  const { mountEl, shadowRoot } = resolveMountTarget(container, resolved.shadowDom)
 
-  // Scoped styles + theme vars on the widget's own element — no host leakage.
-  injectStyles()
+  injectStyles(shadowRoot)
   applyTheme(container, resolved.theme.vars)
 
   let record = roots.get(container)
   if (!record) {
     record = {
-      root: createRoot(container),
+      root: createRoot(mountEl),
       alive: true,
       api: {
         open: () => {},
         close: () => {},
         send: () => {},
         clearHistory: () => {},
+        stop: () => {},
       },
     }
     roots.set(container, record)
@@ -90,5 +110,6 @@ export const initChat = (config: ChatSdkConfig): ChatInstance => {
     close: () => api.close(),
     send: (text) => api.send(text),
     clearHistory: () => api.clearHistory(),
+    stop: () => api.stop(),
   }
 }

@@ -88,6 +88,7 @@ describe('Voice mode, microphone volume, and UI edge cases', () => {
 
     const instance = initChat({
       container: el,
+      shadowDom: false,
       engine,
       languages: ['en', 'fr'],
       branding: {

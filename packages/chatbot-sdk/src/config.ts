@@ -82,6 +82,14 @@ export interface ChatSdkConfig extends ChatCallbacks {
   persistence?: PersistenceConfig
   position?: 'bottom-right' | 'bottom-left'
   zIndex?: number
+  /** Mount inside Shadow DOM for full CSS isolation (default: true). */
+  shadowDom?: boolean
+  /** Text direction for RTL/LTR layouts (default: 'auto'). */
+  dir?: 'ltr' | 'rtl' | 'auto'
+  /** Max size per attachment in bytes (default: 5 MB). */
+  maxAttachmentSizeBytes?: number
+  /** Optional MIME type / extension allowlist (e.g. ['image/*', '.pdf']). */
+  allowedAttachmentTypes?: string[]
   /** Force the header status tag to "live" (defaults to the engine's isLive). */
   isLive?: boolean
 }
@@ -114,6 +122,10 @@ export interface ResolvedChatConfig extends ChatCallbacks {
   persistence: Required<PersistenceConfig>
   position: 'bottom-right' | 'bottom-left'
   zIndex: number
+  shadowDom: boolean
+  dir: 'ltr' | 'rtl' | 'auto'
+  maxAttachmentSizeBytes: number
+  allowedAttachmentTypes?: string[]
   isLive: boolean
   engineMode: string
 }
@@ -217,6 +229,10 @@ export const resolveConfig = (input: ChatSdkConfig): ResolvedChatConfig => {
     },
     position: input.position ?? 'bottom-right',
     zIndex: input.zIndex ?? 1000,
+    shadowDom: input.shadowDom ?? true,
+    dir: input.dir ?? 'auto',
+    maxAttachmentSizeBytes: input.maxAttachmentSizeBytes ?? 5 * 1024 * 1024,
+    allowedAttachmentTypes: input.allowedAttachmentTypes,
     isLive: input.isLive ?? service.isLive,
     engineMode: service.mode,
     onOpen: input.onOpen,

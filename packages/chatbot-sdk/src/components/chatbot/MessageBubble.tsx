@@ -7,6 +7,7 @@ import type {
   ChatMessage,
 } from '../../services/chat/types'
 import { useChatContext } from '../../context'
+import { sanitizeUrl } from '../../utils/sanitize'
 import Avatar from './Avatar'
 
 const MiniWaveform = ({ color }: { color: string }) => (
@@ -25,7 +26,7 @@ const MiniWaveform = ({ color }: { color: string }) => (
 )
 
 const renderInline = (line: string, keyPrefix: string): ReactNode[] => {
-  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[([^\]]+)\]\(([^\s)]+)\))/g
   const parts: ReactNode[] = []
   let lastIndex = 0
   let match: RegExpExecArray | null
@@ -40,16 +41,21 @@ const renderInline = (line: string, keyPrefix: string): ReactNode[] => {
     } else if (token.startsWith('`') && token.endsWith('`')) {
       parts.push(<code key={`${keyPrefix}-c-${match.index}`}>{token.slice(1, -1)}</code>)
     } else if (match[2] && match[3]) {
-      parts.push(
-        <a
-          key={`${keyPrefix}-a-${match.index}`}
-          href={match[3]}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {match[2]}
-        </a>,
-      )
+      const safeHref = sanitizeUrl(match[3])
+      if (safeHref) {
+        parts.push(
+          <a
+            key={`${keyPrefix}-a-${match.index}`}
+            href={safeHref}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {match[2]}
+          </a>,
+        )
+      } else {
+        parts.push(match[2])
+      }
     }
     lastIndex = tokenRegex.lastIndex
   }
@@ -82,8 +88,9 @@ const ActionButtons = ({
   onActionClick?: (action: ChatAction) => void
 }) => (
   <div className="chatbot__actions">
-    {actions.map((action) =>
-      action.payload || !action.url ? (
+    {actions.map((action) => {
+      const safeUrl = sanitizeUrl(action.url)
+      return action.payload || !safeUrl ? (
         <button
           key={action.id}
           type="button"
@@ -95,14 +102,14 @@ const ActionButtons = ({
       ) : (
         <a
           key={action.id}
-          href={action.url}
+          href={safeUrl}
           className={`chatbot__action chatbot__action--${action.kind}`}
           onClick={() => onActionClick?.(action)}
         >
           {action.label}
         </a>
-      ),
-    )}
+      )
+    })}
   </div>
 )
 
@@ -158,18 +165,31 @@ const Sources = ({ sources }: { sources: ChatCitation[] }) => (
   <div className="chatbot__sources">
     <span className="chatbot__sources-label">Sources</span>
     <ul className="chatbot__sources-list">
-      {sources.map((source, i) => (
-        <li key={i}>
-          <a href={source.url} target="_blank" rel="noreferrer">
-            {source.title}
-          </a>
-        </li>
-      ))}
+      {sources.map((source, i) => {
+        const safeUrl = sanitizeUrl(source.url)
+        return (
+          <li key={i}>
+            {safeUrl ? (
+              <a href={safeUrl} target="_blank" rel="noreferrer">
+                {source.title}
+              </a>
+            ) : (
+              <span>{source.title}</span>
+            )}
+          </li>
+        )
+      })}
     </ul>
   </div>
 )
 
-const MessageBubble = ({ message }: { message: ChatMessage }) => {
+const MessageBubble = ({
+  message,
+  onRetry,
+}: {
+  message: ChatMessage
+  onRetry?: (text: string) => void
+}) => {
   const config = useChatContext()
   const isBot = message.sender === 'bot'
   const isVoice = !!message.isVoice
@@ -197,6 +217,16 @@ const MessageBubble = ({ message }: { message: ChatMessage }) => {
         )}
 
         {message.sources && message.sources.length > 0 && <Sources sources={message.sources} />}
+
+        {message.isError && message.retryText && onRetry && (
+          <button
+            type="button"
+            className="chatbot__retry-btn"
+            onClick={() => onRetry(message.retryText!)}
+          >
+            Retry
+          </button>
+        )}
 
         <div className="chatbot__bubble-meta">
           {isVoice && <MiniWaveform color={isBot ? '#7c3aed' : '#2563eb'} />}

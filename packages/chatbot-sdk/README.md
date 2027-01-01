@@ -107,7 +107,7 @@ initChat({
   container: '#chat-widget',
   engineMode: 'gemini',
   apiKey: import.meta.env.VITE_GEMINI_API_KEY,
-  model: 'gemini-2.5-flash',
+  model: 'gemini-3.5-flash-lite',
 })
 ```
 
@@ -167,7 +167,7 @@ Pass any of `onOpen`, `onClose`, `onMessageSend`, `onMessageReceive`, `onActionC
 
 ---
 
-## Theming
+## Theming & Design Customization
 
 Visual theming uses CSS custom properties applied to the widget's mount element (scoped to `.chatbot`):
 
@@ -177,12 +177,59 @@ Visual theming uses CSS custom properties applied to the widget's mount element 
 | `--chatbot-primary-dark` | `#006400` | Darker brand shade          |
 | `--chatbot-accent`       | `#8cba00` | Highlights / live badge     |
 | `--chatbot-pale`         | `#c9e4c0` | Light brand tint            |
-| `--chatbot-dark`         | `#1a1a1a` | Dark text / headers         |
-| `--chatbot-white`        | `#ffffff` | Surfaces / bubbles          |
-| `--chatbot-gray`         | `#f4f4f4` | Muted backgrounds           |
+| `--chatbot-surface`      | `#ffffff` | Window & input surface      |
+| `--chatbot-bubble-bot`   | `#ffffff` | Bot message bubble surface  |
+| `--chatbot-text`         | `#1a1a1a` | Primary text color          |
+| `--chatbot-text-muted`   | `#6b7280` | Secondary/muted text        |
+| `--chatbot-border`       | `rgba(0,0,0,0.12)` | Window & card borders |
+| `--chatbot-gray`         | `#f4f4f4` | Message list background     |
 | `--chatbot-danger`       | `#c86303` | Errors / unread badge       |
 | `--chatbot-radius`       | `12px`    | Widget window corner radius |
+| `--chatbot-window-width` | `380px`   | Widget window width         |
+| `--chatbot-window-height`| `550px`   | Widget window height        |
+| `--chatbot-fab-radius`   | `50%`     | Launcher shape (`50%` or `16px`) |
 | `--chatbot-font`         | Roboto    | Widget font stack           |
+
+---
+
+## Framework Integration (React & Angular)
+
+### React
+
+```tsx
+import { useEffect, useRef } from 'react'
+import { initChat } from '@125aritrabasakjoy/chatbot-sdk'
+
+export function ChatWidget() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!ref.current) return
+    const chat = initChat({ container: ref.current, engineMode: 'gemini', apiKey: '...' })
+    return () => chat.destroy()
+  }, [])
+  return <div ref={ref} />
+}
+```
+
+### Angular
+
+```ts
+import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild } from '@angular/core'
+import { initChat, type ChatInstance } from '@125aritrabasakjoy/chatbot-sdk'
+
+@Component({ selector: 'app-chat-widget', standalone: true, template: '<div #chat></div>' })
+export class ChatWidgetComponent implements AfterViewInit, OnDestroy {
+  @ViewChild('chat', { static: true }) container!: ElementRef<HTMLDivElement>
+  private chat?: ChatInstance
+
+  ngAfterViewInit() {
+    this.chat = initChat({ container: this.container.nativeElement, engineMode: 'rules', rules: [] })
+  }
+  ngOnDestroy() {
+    this.chat?.destroy()
+  }
+}
+```
 
 ---
 
@@ -202,9 +249,47 @@ npm run test -w @125aritrabasakjoy/chatbot-sdk        # 100% coverage enforced
 npm run build -w @125aritrabasakjoy/chatbot-sdk
 ```
 
-## Publishing to GitHub Packages
+## Publishing & Versioned Releases
+
+This package follows Semantic Versioning (`MAJOR.MINOR.PATCH`) and publishes to **GitHub Packages** via [.github/workflows/ci.yml](../../.github/workflows/ci.yml) whenever a `v*` tag is pushed:
 
 ```bash
-npm version patch -w @125aritrabasakjoy/chatbot-sdk
-npm publish -w @125aritrabasakjoy/chatbot-sdk
+# 1. Bump version (patch / minor / major)
+npm run release:minor
+
+# 2. Verify lint, typecheck, 100% line coverage, build, and tarball
+npm run lint && npm run typecheck:sdk && npm run test && npm run build
+npm pack --dry-run -w @125aritrabasakjoy/chatbot-sdk
+
+# 3. Commit, tag, and push to trigger CI/CD publish
+git add -A && git commit -m "chore(release): v0.2.0"
+git tag v0.2.0
+git push origin main --tags
+```
+
+---
+
+## Server Proxy Helper (Hide API Keys on Netlify / Next.js / Edge)
+
+Never ship LLM API keys in browser code in production. Use `@125aritrabasakjoy/chatbot-sdk/server`:
+
+```ts
+// netlify/functions/chat.ts (or app/api/chat/route.ts in Next.js)
+import { createChatProxyHandler } from '@125aritrabasakjoy/chatbot-sdk/server'
+
+export default createChatProxyHandler({
+  provider: 'gemini', // or 'openai'
+  apiKey: process.env.GEMINI_API_KEY!,
+  model: 'gemini-3.5-flash-lite',
+})
+```
+
+Then point the widget at your proxy endpoint:
+
+```ts
+initChat({
+  container: '#chat-widget',
+  engineMode: 'api',
+  apiUrl: '/.netlify/functions/chat', // or '/api/chat'
+})
 ```

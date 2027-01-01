@@ -114,6 +114,7 @@ describe('Final 100% coverage cases', () => {
 
     const inst = initChat({
       container: el,
+      shadowDom: false,
       engine,
       languages: ['bn'],
       features: { languageSelect: false },
@@ -203,6 +204,7 @@ describe('Final 100% coverage cases', () => {
     document.body.appendChild(el)
     const inst = initChat({
       container: el,
+      shadowDom: false,
       languages: ['en'],
       features: { languageSelect: false },
       engine: {

@@ -3,6 +3,7 @@ import type {
   ChatEngine,
   ChatEngineRequest,
   ChatEngineResponse,
+  ChatEngineStreamChunk,
   ChatTurn,
 } from '../types'
 
@@ -126,7 +127,7 @@ export class GeminiEngine implements ChatEngine {
   }
 
   private get model(): string {
-    return this.config.model ?? 'gemini-2.5-flash'
+    return this.config.model ?? 'gemini-3.5-flash-lite'
   }
 
   private get isConfigured(): boolean {
@@ -158,6 +159,7 @@ export class GeminiEngine implements ChatEngine {
           model: modelName,
           input: userPrompt,
         }),
+        signal: request.signal,
       })
 
       if (interactionRes.ok) {
@@ -195,6 +197,7 @@ export class GeminiEngine implements ChatEngine {
           contents: buildContents(request),
           generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
         }),
+        signal: request.signal,
       })
 
       if (!response.ok) {
@@ -223,6 +226,81 @@ export class GeminiEngine implements ChatEngine {
 
     return {
       text,
+      language: request.language ?? detectLanguageHint(request.text),
+      sources: (request.context?.chunks ?? []).map((chunk) => ({
+        title: chunk.title,
+        url: chunk.sourceUrl,
+      })),
+    }
+  }
+
+  async *respondStream(request: ChatEngineRequest): AsyncIterable<ChatEngineStreamChunk> {
+    if (!this.isConfigured) {
+      throw new Error('Gemini API key is not configured.')
+    }
+
+    const systemParts = [
+      this.config.systemPrompt ?? DEFAULT_SYSTEM_PROMPT,
+      languageInstruction(request.language),
+    ]
+    const grounded = groundingInstruction(request)
+    if (grounded) systemParts.push(grounded)
+
+    const endpoint = `${API_BASE}/models/${this.model}:streamGenerateContent?alt=sse`
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': this.apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: systemParts.map((text) => ({ text })),
+        },
+        contents: buildContents(request),
+        generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
+      }),
+      signal: request.signal,
+    })
+
+    if (!response.ok || !response.body) {
+      const detail = await response.text()
+      throw new Error(`Gemini API error (${response.status}): ${detail.slice(0, 200)}`)
+    }
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim()
+        if (!line.startsWith('data:')) continue
+        const payload = line.slice(5).trim()
+        if (!payload || payload === '[DONE]') continue
+        try {
+          const parsed = JSON.parse(payload) as GeminiResponse
+          const delta = parsed.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text ?? '')
+            .join('')
+          if (delta) {
+            yield { textDelta: delta, language: request.language ?? detectLanguageHint(request.text) }
+          }
+        } catch {
+          // Ignore malformed SSE chunks
+        }
+      }
+    }
+
+    yield {
+      done: true,
       language: request.language ?? detectLanguageHint(request.text),
       sources: (request.context?.chunks ?? []).map((chunk) => ({
         title: chunk.title,

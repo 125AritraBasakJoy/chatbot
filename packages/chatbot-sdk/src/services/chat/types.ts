@@ -57,6 +57,8 @@ export interface ChatMessage {
   timestamp: Date
   isVoice?: boolean
   isStreaming?: boolean
+  isError?: boolean
+  retryText?: string
 }
 
 export interface ChatTurn {
@@ -83,6 +85,8 @@ export interface ChatEngineRequest {
   user?: ChatUser | null
   /** Retrieved document context for grounded (RAG) answers. */
   context?: ChatRetrievalContext
+  /** Optional AbortSignal to cancel in-flight requests. */
+  signal?: AbortSignal
 }
 
 export interface ChatEngineResponse {

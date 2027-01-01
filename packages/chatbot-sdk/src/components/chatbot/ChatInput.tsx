@@ -28,7 +28,8 @@ const ChatInput = ({ chat }: { chat: UseChat }) => {
     event.target.value = ''
   }
 
-  const showSendButton = chat.input.trim().length > 0 || chat.pendingAttachments.length > 0
+  const showSendButton =
+    !chat.isGenerating && (chat.input.trim().length > 0 || chat.pendingAttachments.length > 0)
   const placeholder =
     config.branding.placeholders[chat.language ?? 'en'] ??
     config.branding.placeholders.en ??
@@ -36,6 +37,11 @@ const ChatInput = ({ chat }: { chat: UseChat }) => {
 
   return (
     <div className="chatbot__input-area">
+      {chat.attachmentError && (
+        <div className="chatbot__attachment-error" role="alert">
+          {chat.attachmentError}
+        </div>
+      )}
       {!chat.isVoiceMode && chat.pendingAttachments.length > 0 && (
         <div className="chatbot__pending-attachments">
           {chat.pendingAttachments.map((att) => (
@@ -147,15 +153,27 @@ const ChatInput = ({ chat }: { chat: UseChat }) => {
             onKeyDown={handleKeyDown}
           />
 
-          {showSendButton && (
+          {chat.isGenerating ? (
             <button
-              className="chatbot__send-btn"
-              onClick={() => chat.send()}
-              aria-label="Send message"
+              className="chatbot__send-btn chatbot__stop-btn"
+              onClick={chat.stopGenerating}
+              aria-label="Stop generating"
+              title="Stop generating"
               type="button"
             >
-              <IconSend />
+              <IconStopCircle />
             </button>
+          ) : (
+            showSendButton && (
+              <button
+                className="chatbot__send-btn"
+                onClick={() => chat.send()}
+                aria-label="Send message"
+                type="button"
+              >
+                <IconSend />
+              </button>
+            )
           )}
         </div>
       )}

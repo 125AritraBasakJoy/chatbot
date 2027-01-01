@@ -21,6 +21,7 @@ const Chatbot = () => {
 
   return (
     <div
+      dir={config.dir}
       className={`chatbot chatbot--${config.position}${chat.isOpen ? ' is-open' : ''}${chat.isClosing ? ' is-closing' : ''}`}
       style={{ zIndex: config.zIndex }}
     >

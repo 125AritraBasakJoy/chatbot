@@ -31,6 +31,7 @@ describe('100% branch and line coverage suite', () => {
 
     const instance = initChat({
       container: el,
+      shadowDom: false,
       engineMode: 'mock',
       position: 'bottom-left',
       languages: ['en'],
@@ -42,6 +43,7 @@ describe('100% branch and line coverage suite', () => {
     instance.close()
     instance.send('noop')
     instance.clearHistory()
+    instance.stop()
 
     await waitFor(() => expect(screen.getByLabelText('Open chat')).toBeInTheDocument())
     await act(async () => {})
@@ -62,9 +64,9 @@ describe('100% branch and line coverage suite', () => {
     act(() => vi.advanceTimersByTime(450))
 
     // Double destroy + StrictMode re-init before microtask
-    const inst2 = initChat({ container: el })
+    const inst2 = initChat({ container: el, shadowDom: false })
     inst2.destroy()
-    initChat({ container: el }) // flips alive back to true before microtask!
+    initChat({ container: el, shadowDom: false }) // flips alive back to true before microtask!
     await Promise.resolve()
 
     instance.destroy()
@@ -88,6 +90,7 @@ describe('100% branch and line coverage suite', () => {
 
     const inst = initChat({
       container: el,
+      shadowDom: false,
       engine: emptyStreamEngine,
       languages: ['es'],
       features: { languageSelect: false },
@@ -192,6 +195,7 @@ describe('100% branch and line coverage suite', () => {
     const onActionClick = vi.fn()
     const inst = initChat({
       container: el,
+      shadowDom: false,
       languages: ['en'],
       features: { languageSelect: false },
       onActionClick,

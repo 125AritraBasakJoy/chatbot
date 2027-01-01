@@ -8,6 +8,7 @@ import {
   loadChatState,
   saveChatState,
 } from '../services/storage/persistence'
+import { ChatSdkError } from '../utils/errors'
 import type {
   ChatAttachment,
   ChatLanguage,
@@ -102,6 +103,7 @@ export const useChat = () => {
     () => persisted.current?.messages ?? [],
   )
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([])
+  const [attachmentError, setAttachmentError] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
@@ -112,6 +114,8 @@ export const useChat = () => {
   const audioState = useMicrophoneVolume(isVoiceMode)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const voiceTranscriptRef = useRef('')
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const isGenerating = isTyping || messages.some((m) => m.isStreaming)
 
   const inputRef = useRef(input)
   useEffect(() => {
@@ -136,25 +140,53 @@ export const useChat = () => {
     setMessages((prev) => (prev.length === 0 && greetingText ? [botMessage(greetingText)] : prev))
   }, [language, config.branding.greeting])
 
-  const addAttachments = useCallback(async (files: File[]) => {
-    const items: ChatAttachment[] = []
-    for (const file of files) {
-      let dataUrl: string | undefined
-      try {
-        dataUrl = await readFileAsDataUrl(file)
-      } catch {
-        dataUrl = undefined
+  const addAttachments = useCallback(
+    async (files: File[]) => {
+      setAttachmentError(null)
+      const items: ChatAttachment[] = []
+      for (const file of files) {
+        if (file.size > config.maxAttachmentSizeBytes) {
+          const maxMb = (config.maxAttachmentSizeBytes / (1024 * 1024)).toFixed(1)
+          const msg = `"${file.name}" exceeds the ${maxMb} MB limit.`
+          setAttachmentError(msg)
+          config.onError?.(new ChatSdkError('VALIDATION_ERROR', msg))
+          continue
+        }
+        if (config.allowedAttachmentTypes && config.allowedAttachmentTypes.length > 0) {
+          const allowed = config.allowedAttachmentTypes.some((rule) =>
+            rule.endsWith('/*')
+              ? file.type.startsWith(rule.slice(0, -1))
+              : rule.startsWith('.')
+                ? file.name.toLowerCase().endsWith(rule.toLowerCase())
+                : file.type === rule,
+          )
+          if (!allowed) {
+            const msg = `"${file.name}" is not an allowed file type.`
+            setAttachmentError(msg)
+            config.onError?.(new ChatSdkError('VALIDATION_ERROR', msg))
+            continue
+          }
+        }
+        let dataUrl: string | undefined
+        try {
+          dataUrl = await readFileAsDataUrl(file)
+        } catch {
+          dataUrl = undefined
+        }
+        items.push({
+          id: createId('att'),
+          name: file.name,
+          type: file.type || 'application/octet-stream',
+          size: file.size,
+          dataUrl,
+        })
       }
-      items.push({
-        id: createId('att'),
-        name: file.name,
-        type: file.type || 'application/octet-stream',
-        size: file.size,
-        dataUrl,
-      })
-    }
-    setPendingAttachments((prev) => [...prev, ...items])
-  }, [])
+      if (items.length > 0) {
+        setPendingAttachments((prev) => [...prev, ...items])
+      }
+    },
+    [config],
+  )
 
   const removeAttachment = useCallback((id: string) => {
     setPendingAttachments((prev) => prev.filter((item) => item.id !== id))
@@ -216,6 +248,9 @@ export const useChat = () => {
           text: message.text ?? '',
         }))
 
+      const controller = new AbortController()
+      abortControllerRef.current = controller
+
       const requestPayload = {
         text: messageText,
         hasAttachments: currentAttachments.length > 0,
@@ -224,6 +259,7 @@ export const useChat = () => {
         history,
         language: language ?? 'en',
         user: config.getUser?.() ?? null,
+        signal: controller.signal,
       }
 
       try {
@@ -234,6 +270,7 @@ export const useChat = () => {
           let finalMessage: ChatMessage | null = null
 
           for await (const chunk of config.service.respondStream(requestPayload)) {
+            if (controller.signal.aborted) break
             if (chunk.textDelta) {
               accumulated += chunk.textDelta
             }
@@ -273,6 +310,7 @@ export const useChat = () => {
         }
 
         const response = await config.service.respond(requestPayload)
+        if (controller.signal.aborted) return
         const replyMsg: ChatMessage = {
           id: createId('bot'),
           sender: 'bot',
@@ -292,6 +330,10 @@ export const useChat = () => {
           triggerVoiceReply(response.text)
         }
       } catch (error) {
+        if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+          setIsTyping(false)
+          return
+        }
         const err = error instanceof Error ? error : new Error('Chat engine error')
         config.onError?.(err)
         const errMsg: ChatMessage = {
@@ -300,11 +342,17 @@ export const useChat = () => {
           text: genericErrorText,
           timestamp: new Date(),
           isVoice: isVoiceMessage,
+          isError: true,
+          retryText: messageText || undefined,
         }
         setMessages((prev) => [...prev, errMsg])
         setIsTyping(false)
         if (isVoiceMessage) {
           triggerVoiceReply(genericErrorText)
+        }
+      } finally {
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null
         }
       }
     },
@@ -499,6 +547,13 @@ export const useChat = () => {
     config.branding.voiceWelcome,
   ])
 
+  const stopGenerating = useCallback(() => {
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
+    setIsTyping(false)
+    setMessages((prev) => prev.map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m)))
+  }, [])
+
   useEffect(() => {
     apiRef.current.open = () => {
       if (!isOpen) toggle()
@@ -506,7 +561,8 @@ export const useChat = () => {
     apiRef.current.close = close
     apiRef.current.send = send
     apiRef.current.clearHistory = clearHistory
-  }, [apiRef, isOpen, toggle, close, send, clearHistory])
+    apiRef.current.stop = stopGenerating
+  }, [apiRef, isOpen, toggle, close, send, clearHistory, stopGenerating])
 
   return {
     isOpen,
@@ -520,9 +576,12 @@ export const useChat = () => {
     showLanguagePicker,
     messages,
     isTyping,
+    isGenerating,
+    stopGenerating,
     messagesEndRef,
     clearHistory,
     pendingAttachments,
+    attachmentError,
     addAttachments,
     removeAttachment,
     input,

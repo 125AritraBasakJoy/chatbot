@@ -51,5 +51,8 @@ export type {
   ResolvedChatConfig,
 } from './config'
 export type { PersistenceConfig } from './services/storage/persistence'
+export { sanitizeUrl } from './utils/sanitize'
+export { ChatSdkError } from './utils/errors'
+export type { ChatErrorCode } from './utils/errors'
 export { DEFAULT_THEME } from './theme'
 export type { ThemeVars } from './theme'

@@ -63,6 +63,7 @@ describe('Widget UI, initChat, streaming, attachments, and hooks', () => {
 
     const instance = initChat({
       container: '#chat-root',
+      shadowDom: false,
       engine: customEngine,
       branding: { name: 'ShopBot', quickReplies: { en: ['Show sneakers'] } },
       persistence: { enabled: true, storageKey: 'widget_test' },
@@ -74,6 +75,7 @@ describe('Widget UI, initChat, streaming, attachments, and hooks', () => {
     // Re-init on same container (StrictMode reuse)
     initChat({
       container: el,
+      shadowDom: false,
       engine: customEngine,
       branding: { name: 'ShopBot', quickReplies: { en: ['Show sneakers'] } },
       persistence: { enabled: true, storageKey: 'widget_test' },
@@ -171,6 +173,7 @@ describe('Widget UI, initChat, streaming, attachments, and hooks', () => {
 
     const instance = initChat({
       container: el,
+      shadowDom: false,
       engine: streamEngine,
       languages: ['en'],
       features: { languageSelect: false },
