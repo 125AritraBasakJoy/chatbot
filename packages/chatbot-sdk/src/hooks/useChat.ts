@@ -3,7 +3,18 @@ import { useChatApiRef, useChatContext } from '../context'
 import { useVoiceRecognition } from './useVoiceRecognition'
 import { useMicrophoneVolume } from './useMicrophoneVolume'
 import { containsBangla, isLanguageSelectionRequest } from '../services/chat/intents/classifier'
-import type { ChatLanguage, ChatMessage, ChatTurn } from '../services/chat/types'
+import {
+  clearChatState,
+  loadChatState,
+  saveChatState,
+} from '../services/storage/persistence'
+import { ChatSdkError } from '../utils/errors'
+import type {
+  ChatAttachment,
+  ChatLanguage,
+  ChatMessage,
+  ChatTurn,
+} from '../services/chat/types'
 
 let idCounter = 0
 const createId = (prefix: string) => `${prefix}-${Date.now()}-${idCounter++}`
@@ -44,17 +55,9 @@ const speakText = (
     if (enVoice) utterance.voice = enVoice
   }
 
-  utterance.onstart = () => {
-    onStart?.()
-  }
-
-  utterance.onend = () => {
-    onEnd?.()
-  }
-
-  utterance.onerror = () => {
-    onEnd?.()
-  }
+  utterance.onstart = () => onStart?.()
+  utterance.onend = () => onEnd?.()
+  utterance.onerror = () => onEnd?.()
 
   window.speechSynthesis.speak(utterance)
 }
@@ -72,58 +75,151 @@ const startingLanguage = (
 const genericErrorText =
   'Sorry, the assistant is temporarily unavailable. Please try again in a moment.'
 
+const readFileAsDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '')
+    reader.onerror = () => reject(new Error('Failed to read attachment'))
+    reader.readAsDataURL(file)
+  })
+
 /**
- * Owns all chat state/logic for the widget. The UI components render exactly
- * what this hook exposes, keeping logic fully testable and replaceable.
- * Reads its config from ChatContext, so engines, identity, and copy are all
- * supplied by the host via initChat().
+ * Owns all chat state/logic for the widget: messages, streaming, attachments,
+ * persistence, voice mode, and programmatic API bindings.
  */
 export const useChat = () => {
   const config = useChatContext()
   const apiRef = useChatApiRef()
 
+  const persisted = useRef(loadChatState(config.persistence))
+
   const [isOpen, setIsOpen] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
   const [isSpinning, setIsSpinning] = useState(false)
-  const [language, setLanguage] = useState<ChatLanguage | null>(() =>
-    startingLanguage(config.features, config.languages),
+  const [language, setLanguage] = useState<ChatLanguage | null>(
+    () => persisted.current?.language ?? startingLanguage(config.features, config.languages),
   )
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    () => persisted.current?.messages ?? [],
+  )
+  const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([])
+  const [attachmentError, setAttachmentError] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(1)
+  const [unreadCount, setUnreadCount] = useState(
+    () => (persisted.current?.messages.length ? 0 : 1),
+  )
   const [isVoiceMode, setIsVoiceMode] = useState(false)
   const audioState = useMicrophoneVolume(isVoiceMode)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const voiceTranscriptRef = useRef('')
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const isGenerating = isTyping || messages.some((m) => m.isStreaming)
 
   const inputRef = useRef(input)
   useEffect(() => {
     inputRef.current = input
   }, [input])
 
+  // Persist state whenever messages or language change
+  useEffect(() => {
+    saveChatState(config.persistence, { language, messages })
+  }, [config.persistence, language, messages])
+
   const appendBotMessage = useCallback((text: string) => {
     setMessages((prev) => [...prev, botMessage(text)])
     setIsTyping(false)
   }, [])
 
-  // Auto-greeting when a language is pre-selected (single-language setups).
+  // Auto-greeting when a language is pre-selected
   useEffect(() => {
     if (!language) return
-    setMessages((prev) =>
-      prev.length === 0 ? [botMessage(config.branding.greeting[language])] : prev,
-    )
+    const greetingText =
+      config.branding.greeting[language] ?? config.branding.greeting.en ?? ''
+    setMessages((prev) => (prev.length === 0 && greetingText ? [botMessage(greetingText)] : prev))
   }, [language, config.branding.greeting])
+
+  const addAttachments = useCallback(
+    async (files: File[]) => {
+      setAttachmentError(null)
+      const items: ChatAttachment[] = []
+      for (const file of files) {
+        if (file.size > config.maxAttachmentSizeBytes) {
+          const maxMb = (config.maxAttachmentSizeBytes / (1024 * 1024)).toFixed(1)
+          const msg = `"${file.name}" exceeds the ${maxMb} MB limit.`
+          setAttachmentError(msg)
+          config.onError?.(new ChatSdkError('VALIDATION_ERROR', msg))
+          continue
+        }
+        if (config.allowedAttachmentTypes && config.allowedAttachmentTypes.length > 0) {
+          const allowed = config.allowedAttachmentTypes.some((rule) =>
+            rule.endsWith('/*')
+              ? file.type.startsWith(rule.slice(0, -1))
+              : rule.startsWith('.')
+                ? file.name.toLowerCase().endsWith(rule.toLowerCase())
+                : file.type === rule,
+          )
+          if (!allowed) {
+            const msg = `"${file.name}" is not an allowed file type.`
+            setAttachmentError(msg)
+            config.onError?.(new ChatSdkError('VALIDATION_ERROR', msg))
+            continue
+          }
+        }
+        let dataUrl: string | undefined
+        try {
+          dataUrl = await readFileAsDataUrl(file)
+        } catch {
+          dataUrl = undefined
+        }
+        items.push({
+          id: createId('att'),
+          name: file.name,
+          type: file.type || 'application/octet-stream',
+          size: file.size,
+          dataUrl,
+        })
+      }
+      if (items.length > 0) {
+        setPendingAttachments((prev) => [...prev, ...items])
+      }
+    },
+    [config],
+  )
+
+  const removeAttachment = useCallback((id: string) => {
+    setPendingAttachments((prev) => prev.filter((item) => item.id !== id))
+  }, [])
+
+  const triggerVoiceReply = useCallback(
+    (text: string) => {
+      setIsSpeaking(true)
+      speakText(
+        text,
+        language ?? 'en',
+        () => {
+          setIsSpeaking(false)
+          voiceTranscriptRef.current = ''
+          startListeningRef.current()
+        },
+        () => {
+          setIsSpeaking(true)
+          startListeningRef.current()
+        },
+      )
+    },
+    [language],
+  )
 
   const send = useCallback(
     async (text?: string, isVoiceMessage?: boolean) => {
       const messageText = (text ?? input).trim()
-      if (!messageText) return
+      const currentAttachments = pendingAttachments
+      if (!messageText && currentAttachments.length === 0) return
       if (isTyping) return
 
-      // "Select your language" — re-open the picker instead of calling the engine.
-      if (language && isLanguageSelectionRequest(messageText)) {
+      if (language && messageText && isLanguageSelectionRequest(messageText)) {
         setLanguage(null)
         setInput('')
         return
@@ -133,99 +229,134 @@ export const useChat = () => {
         id: createId('user'),
         sender: 'user',
         text: messageText || undefined,
+        attachments: currentAttachments.length > 0 ? currentAttachments : undefined,
         timestamp: new Date(),
         isVoice: isVoiceMessage,
       }
 
       setMessages((prev) => [...prev, userMessage])
       setInput('')
+      setPendingAttachments([])
       setIsTyping(true)
+      config.onMessageSend?.(userMessage)
 
       const history: ChatTurn[] = messages
-        .filter(
-          (message) => message.sender === 'user' || message.text,
-        )
+        .filter((message) => message.sender === 'user' || message.text)
         .slice(-12)
         .map((message) => ({
           role: message.sender === 'user' ? 'user' : 'model',
           text: message.text ?? '',
         }))
 
-      const user = config.getUser?.() ?? null
+      const controller = new AbortController()
+      abortControllerRef.current = controller
+
+      const requestPayload = {
+        text: messageText,
+        hasAttachments: currentAttachments.length > 0,
+        attachmentNames: currentAttachments.map((a) => a.name),
+        attachments: currentAttachments.length > 0 ? currentAttachments : undefined,
+        history,
+        language: language ?? 'en',
+        user: config.getUser?.() ?? null,
+        signal: controller.signal,
+      }
 
       try {
-        const response = await config.service.respond({
-          text: messageText,
-          hasAttachments: false,
-          attachmentNames: [],
-          history,
-          language: language ?? 'en',
-          user,
-        })
+        if (config.service.respondStream) {
+          const streamId = createId('bot')
+          let accumulated = ''
+          let created = false
+          let finalMessage: ChatMessage | null = null
 
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: createId('bot'),
-            sender: 'bot',
-            text: response.text,
-            actions: response.actions,
-            sources: response.sources,
-            timestamp: new Date(),
-            isVoice: isVoiceMessage,
-          },
-        ])
+          for await (const chunk of config.service.respondStream(requestPayload)) {
+            if (controller.signal.aborted) break
+            if (chunk.textDelta) {
+              accumulated += chunk.textDelta
+            }
+            const nextMsg: ChatMessage = {
+              id: streamId,
+              sender: 'bot',
+              text: accumulated,
+              actions: chunk.actions,
+              cards: chunk.cards,
+              sources: chunk.sources,
+              timestamp: new Date(),
+              isVoice: isVoiceMessage,
+              isStreaming: !chunk.done,
+            }
+            finalMessage = nextMsg
+            setIsTyping(false)
+            setMessages((prev) => {
+              if (!created) {
+                created = true
+                return [...prev, nextMsg]
+              }
+              return prev.map((m) => (m.id === streamId ? { ...m, ...nextMsg } : m))
+            })
+          }
+
+          if (finalMessage) {
+            const settled = { ...finalMessage, isStreaming: false }
+            setMessages((prev) => prev.map((m) => (m.id === streamId ? settled : m)))
+            config.onMessageReceive?.(settled)
+            if (isVoiceMessage && settled.text) {
+              triggerVoiceReply(settled.text)
+            }
+          } else {
+            setIsTyping(false)
+          }
+          return
+        }
+
+        const response = await config.service.respond(requestPayload)
+        if (controller.signal.aborted) return
+        const replyMsg: ChatMessage = {
+          id: createId('bot'),
+          sender: 'bot',
+          text: response.text,
+          actions: response.actions,
+          cards: response.cards,
+          sources: response.sources,
+          timestamp: new Date(),
+          isVoice: isVoiceMessage,
+        }
+
+        setMessages((prev) => [...prev, replyMsg])
         setIsTyping(false)
+        config.onMessageReceive?.(replyMsg)
+
         if (isVoiceMessage) {
-          setIsSpeaking(true)
-          speakText(
-            response.text,
-            language ?? 'en',
-            () => {
-              setIsSpeaking(false)
-              voiceTranscriptRef.current = ''
-              startListeningRef.current()
-            },
-            () => {
-              setIsSpeaking(true)
-              // Re-open mic during bot speech so user can barge-in
-              startListeningRef.current()
-            },
-          )
+          triggerVoiceReply(response.text)
         }
       } catch (error) {
-        console.error('[ChatEngine Error]:', error)
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: createId('bot'),
-            sender: 'bot',
-            text: genericErrorText,
-            timestamp: new Date(),
-            isVoice: isVoiceMessage,
-          },
-        ])
+        if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+          setIsTyping(false)
+          return
+        }
+        const err = error instanceof Error ? error : new Error('Chat engine error')
+        config.onError?.(err)
+        const errMsg: ChatMessage = {
+          id: createId('bot'),
+          sender: 'bot',
+          text: genericErrorText,
+          timestamp: new Date(),
+          isVoice: isVoiceMessage,
+          isError: true,
+          retryText: messageText || undefined,
+        }
+        setMessages((prev) => [...prev, errMsg])
         setIsTyping(false)
         if (isVoiceMessage) {
-          setIsSpeaking(true)
-          speakText(
-            genericErrorText,
-            language ?? 'en',
-            () => {
-              setIsSpeaking(false)
-              voiceTranscriptRef.current = ''
-              startListeningRef.current()
-            },
-            () => {
-              setIsSpeaking(true)
-              // Re-open mic during bot speech so user can barge-in
-              startListeningRef.current()
-            },
-          )
+          triggerVoiceReply(genericErrorText)
+        }
+      } finally {
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null
         }
       }
     },
-    [input, isTyping, language, messages, config],
+    [input, pendingAttachments, isTyping, language, messages, config, triggerVoiceReply],
   )
 
   const sendRef = useRef(send)
@@ -251,12 +382,11 @@ export const useChat = () => {
   } = useVoiceRecognition({
     lang: language,
     onResult: (transcript) => {
-      if (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.speaking) {
+      if (typeof window !== 'undefined' && window.speechSynthesis?.speaking) {
         window.speechSynthesis.cancel()
         setIsSpeaking(false)
       }
       voiceTranscriptRef.current = transcript.trim()
-
       clearSilenceTimer()
 
       if (transcript.trim().length > 0) {
@@ -279,23 +409,36 @@ export const useChat = () => {
     startListeningRef.current = startListening
   }, [startListening])
 
-  // Auto scroll to newest message
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' })
   }, [messages, isTyping])
 
   const selectLanguage = useCallback(
     (selected: ChatLanguage) => {
       setLanguage(selected)
+      config.onLanguageChange?.(selected)
       const hasMessages = messages.length > 0
-      appendBotMessage(hasMessages ? config.branding.languageConfirm[selected] : config.branding.greeting[selected])
+      const confirmText =
+        config.branding.languageConfirm[selected] ?? config.branding.languageConfirm.en ?? ''
+      const greetText =
+        config.branding.greeting[selected] ?? config.branding.greeting.en ?? ''
+      appendBotMessage(hasMessages ? confirmText : greetText)
     },
-    [messages.length, appendBotMessage, config.branding],
+    [messages.length, appendBotMessage, config],
   )
 
   const showLanguagePicker = useCallback(() => {
     setLanguage(null)
   }, [])
+
+  const clearHistory = useCallback(() => {
+    clearChatState(config.persistence)
+    const activeLang = language ?? config.languages[0] ?? 'en'
+    const greetText =
+      config.branding.greeting[activeLang] ?? config.branding.greeting.en ?? ''
+    setMessages(language && greetText ? [botMessage(greetText)] : [])
+    setPendingAttachments([])
+  }, [config.persistence, config.languages, config.branding.greeting, language])
 
   const toggle = useCallback(() => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -304,6 +447,7 @@ export const useChat = () => {
     setIsSpinning(true)
     if (isOpen) {
       setIsClosing(true)
+      config.onClose?.()
       window.setTimeout(() => {
         setIsOpen(false)
         setIsClosing(false)
@@ -312,11 +456,12 @@ export const useChat = () => {
     } else {
       setIsOpen(true)
       setUnreadCount(0)
+      config.onOpen?.()
       window.setTimeout(() => {
         setIsSpinning(false)
       }, 600)
     }
-  }, [isOpen])
+  }, [isOpen, config])
 
   const close = useCallback(() => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -325,12 +470,13 @@ export const useChat = () => {
     if (!isOpen) return
     setIsSpinning(true)
     setIsClosing(true)
+    config.onClose?.()
     window.setTimeout(() => {
       setIsOpen(false)
       setIsClosing(false)
       setIsSpinning(false)
     }, 400)
-  }, [isOpen])
+  }, [isOpen, config])
 
   const stopSpeaking = useCallback(() => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -359,7 +505,7 @@ export const useChat = () => {
     setIsSpeaking(false)
     if (!voiceSupported) {
       appendBotMessage(
-        '🎙️ Voice input will be available soon! We are working on integrating voice support in the near future.',
+        '🎙️ Voice input is not supported in this browser. Please type your message instead.',
       )
       return
     }
@@ -375,12 +521,14 @@ export const useChat = () => {
       setInput('')
       setIsVoiceMode(true)
 
-      const welcomeVoiceIntro = config.branding.voiceWelcome[language ?? 'en']
+      const activeLang = language ?? 'en'
+      const welcomeVoiceIntro =
+        config.branding.voiceWelcome[activeLang] ?? config.branding.voiceWelcome.en ?? ''
 
       setIsSpeaking(true)
       speakText(
         welcomeVoiceIntro,
-        language ?? 'en',
+        activeLang,
         () => {
           setIsSpeaking(false)
           startListening()
@@ -399,36 +547,46 @@ export const useChat = () => {
     config.branding.voiceWelcome,
   ])
 
-  // Expose programmatic control to the instance returned by initChat().
+  const stopGenerating = useCallback(() => {
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
+    setIsTyping(false)
+    setMessages((prev) => prev.map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m)))
+  }, [])
+
   useEffect(() => {
     apiRef.current.open = () => {
       if (!isOpen) toggle()
     }
     apiRef.current.close = close
     apiRef.current.send = send
-  }, [apiRef, isOpen, toggle, close, send])
+    apiRef.current.clearHistory = clearHistory
+    apiRef.current.stop = stopGenerating
+  }, [apiRef, isOpen, toggle, close, send, clearHistory, stopGenerating])
 
   return {
-    // window
     isOpen,
     isClosing,
     isSpinning,
     toggle,
     close,
     unreadCount,
-    // language
     language,
     selectLanguage,
     showLanguagePicker,
-    // messages
     messages,
     isTyping,
+    isGenerating,
+    stopGenerating,
     messagesEndRef,
-    // composer
+    clearHistory,
+    pendingAttachments,
+    attachmentError,
+    addAttachments,
+    removeAttachment,
     input,
     setInput,
     send,
-    // voice
     voiceSupported,
     isListening,
     isSpeaking,
@@ -439,7 +597,6 @@ export const useChat = () => {
     toggleVoice,
     stopSpeaking,
     exitVoiceMode,
-    // engine mode
     engineMode: config.engineMode,
     isLive: config.isLive,
   }

@@ -10,6 +10,8 @@ export interface ChatApi {
   open(): void
   close(): void
   send(text: string): void
+  clearHistory(): void
+  stop(): void
 }
 
 export interface ChatInstance {
@@ -17,6 +19,8 @@ export interface ChatInstance {
   open(): void
   close(): void
   send(text: string): void
+  clearHistory(): void
+  stop(): void
 }
 
 const resolveContainer = (target: string | HTMLElement): HTMLElement => {
@@ -28,45 +32,60 @@ const resolveContainer = (target: string | HTMLElement): HTMLElement => {
   return element
 }
 
-/**
- * Mounts the chat widget into any DOM element (React, Vue, Angular, plain
- * HTML — any host). Returns a handle for destroy/programmatic control.
- *
- * @example
- * const chat = initChat({
- *   container: '#chat-widget',
- *   engine: myEngine,
- *   branding: { name: 'Brac Assistant', avatarUrl: '/bot.png' },
- *   theme: { vars: { '--chatbot-primary': '#af1e2d' } },
- * })
- */
+const resolveMountTarget = (
+  host: HTMLElement,
+  useShadowDom: boolean,
+): { mountEl: HTMLElement; shadowRoot?: ShadowRoot } => {
+  if (!useShadowDom || typeof host.attachShadow !== 'function') {
+    return { mountEl: host }
+  }
+  const shadowRoot = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
+  let mountEl = shadowRoot.querySelector('[data-chatbot-mount]') as HTMLElement | null
+  if (!mountEl) {
+    mountEl = document.createElement('div')
+    mountEl.setAttribute('data-chatbot-mount', '')
+    shadowRoot.appendChild(mountEl)
+  }
+  return { mountEl, shadowRoot }
+}
+
 interface RootRecord {
   root: Root
   alive: boolean
+  api: ChatApi
 }
 
 const roots = new WeakMap<HTMLElement, RootRecord>()
 
+/**
+ * Mounts the chat widget into any DOM element (React, Vue, Angular, plain
+ * HTML — any host). Uses Shadow DOM by default for complete CSS isolation.
+ */
 export const initChat = (config: ChatSdkConfig): ChatInstance => {
   const container = resolveContainer(config.container)
   const resolved = resolveConfig(config)
+  const { mountEl, shadowRoot } = resolveMountTarget(container, resolved.shadowDom)
 
-  // Scoped styles + theme vars on the widget's own element — no host leakage.
-  injectStyles()
+  injectStyles(shadowRoot)
   applyTheme(container, resolved.theme.vars)
 
-  const api: ChatApi = { open: () => {}, close: () => {}, send: () => {} }
-
-  // Reuse a live root when the host re-initializes (e.g. React 18 StrictMode
-  // mounts the same effect twice). Creating a second root on the same container
-  // while one is still attached — or unmounting synchronously mid-render —
-  // races React's commit and leaves an empty widget.
   let record = roots.get(container)
   if (!record) {
-    record = { root: createRoot(container), alive: true }
+    record = {
+      root: createRoot(mountEl),
+      alive: true,
+      api: {
+        open: () => {},
+        close: () => {},
+        send: () => {},
+        clearHistory: () => {},
+        stop: () => {},
+      },
+    }
     roots.set(container, record)
   }
   record.alive = true
+  const api = record.api
 
   record.root.render(
     <ChatContext.Provider value={resolved}>
@@ -80,9 +99,6 @@ export const initChat = (config: ChatSdkConfig): ChatInstance => {
     destroy: () => {
       if (!record.alive) return
       record.alive = false
-      // Defer the unmount so it never runs while React is still working on this
-      // root. StrictMode's immediate re-mount flips `alive` back to true before
-      // the task runs; a real teardown goes through and releases the container.
       void Promise.resolve().then(() => {
         if (!record.alive) {
           record.root.unmount()
@@ -93,5 +109,7 @@ export const initChat = (config: ChatSdkConfig): ChatInstance => {
     open: () => api.open(),
     close: () => api.close(),
     send: (text) => api.send(text),
+    clearHistory: () => api.clearHistory(),
+    stop: () => api.stop(),
   }
 }

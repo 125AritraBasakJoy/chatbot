@@ -9,17 +9,21 @@ import QuickReplies from './QuickReplies'
 const ChatWindow = ({ chat }: { chat: UseChat }) => {
   const config = useChatContext()
   const hasUserSent = chat.messages.some((message) => message.sender === 'user')
+  const quickReplyOptions =
+    chat.language !== null
+      ? (config.branding.quickReplies[chat.language] ?? config.branding.quickReplies.en ?? [])
+      : []
 
   return (
-    <div className="chatbot__window">
+    <div className="chatbot__window" role="dialog" aria-label={config.branding.name}>
       <ChatHeader chat={chat} />
       {chat.language === null ? (
         <LanguageSelect chat={chat} />
       ) : (
         <>
           <MessageList chat={chat} />
-          {!hasUserSent && config.features.quickReplies && (
-            <QuickReplies options={config.branding.quickReplies[chat.language]} onSelect={chat.send} />
+          {!hasUserSent && config.features.quickReplies && quickReplyOptions.length > 0 && (
+            <QuickReplies options={quickReplyOptions} onSelect={(opt) => chat.send(opt)} />
           )}
           <ChatInput chat={chat} />
         </>

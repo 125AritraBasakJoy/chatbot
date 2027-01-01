@@ -1,5 +1,5 @@
 {
-  "name": "trust-bank-chatbot-demo",
+  "name": "chatbot-sdk-demo",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,18 +8,25 @@
   ],
   "scripts": {
     "dev": "vite",
+    "start": "vite",
     "build": "npm run build -w @125aritrabasakjoy/chatbot-sdk && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:sdk": "npm run build -w @125aritrabasakjoy/chatbot-sdk"
+    "build:sdk": "npm run build -w @125aritrabasakjoy/chatbot-sdk",
+    "typecheck:sdk": "npm run typecheck -w @125aritrabasakjoy/chatbot-sdk",
+    "test": "npm run test -w @125aritrabasakjoy/chatbot-sdk",
+    "test:watch": "npm run test:watch -w @125aritrabasakjoy/chatbot-sdk",
+    "demo:sdk": "npm run build:sdk && vite packages/chatbot-sdk --open /examples/ecommerce/index.html",
+    "release:patch": "npm version patch -w @125aritrabasakjoy/chatbot-sdk",
+    "release:minor": "npm version minor -w @125aritrabasakjoy/chatbot-sdk",
+    "release:major": "npm version major -w @125aritrabasakjoy/chatbot-sdk"
   },
   "dependencies": {
     "@125aritrabasakjoy/chatbot-sdk": "*",
-    "primeicons": "^7.0.0",
-    "primereact": "^10.8.5",
+    "gsap": "^3.12.7",
+    "lucide-react": "^0.475.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^7.18.2"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.2.0",

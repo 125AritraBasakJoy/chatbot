@@ -1,22 +1,20 @@
 import { detectIntent } from '../intents/classifier'
-import { intents as enIntents, fallbackReplies as enFallbackReplies } from '../replies.en'
-import { intents as bnIntents, fallbackReplies as bnFallbackReplies } from '../replies.bn'
+import { intents as defaultEnIntents, fallbackReplies as defaultEnFallbacks, type IntentReply } from '../replies.en'
+import { intents as defaultBnIntents, fallbackReplies as defaultBnFallbacks } from '../replies.bn'
+import { RuleEngine, type ChatRule } from './RuleEngine'
 import type { ChatEngine, ChatEngineRequest, ChatEngineResponse, ChatLanguage, IntentId } from '../types'
 
-export interface IntentReply {
-  id: IntentId
-  keywords: string[]
-  replies: string[]
+export type { IntentReply }
+
+export interface MockEngineConfig {
+  intents?: Partial<Record<string, IntentReply[]>>
+  fallbackReplies?: Partial<Record<string, string[]>>
+  /** Optional deterministic rules evaluated before keyword matching. */
+  rules?: ChatRule[]
 }
 
-const pickReply = (set: IntentReply[], id: IntentId): string | undefined => {
-  const intent = set.find((entry) => entry.id === id)
-  if (!intent || intent.replies.length === 0) return undefined
-  return intent.replies[0]
-}
-
-const pickFallback = (language: ChatLanguage): string =>
-  (language === 'bn' ? bnFallbackReplies[0] : enFallbackReplies[0]) ?? ''
+const pickIntent = (set: IntentReply[], id: IntentId): IntentReply | undefined =>
+  set.find((entry) => entry.id === id)
 
 const attachmentAck = (language: ChatLanguage): string =>
   language === 'bn'
@@ -24,19 +22,54 @@ const attachmentAck = (language: ChatLanguage): string =>
     : 'Thanks, I received your attachment 📎 Our team will review it and get back to you shortly.'
 
 /**
- * Rule-based offline engine — bilingual (English / Bangla / Banglish).
- * Replies in the user-selected language (`request.language`); the intent is
- * detected from the typed text via the shipped keyword dataset. Swap in a real
- * LLM / backend by providing your own `engine` to initChat().
+ * Rule-based offline engine — works with zero AI keys.
+ * Supports custom intents, dynamic rule handlers (e.g. e-commerce order/sales
+ * lookups), and bilingual defaults (English / Bangla / Banglish).
  */
 export class MockEngine implements ChatEngine {
+  private readonly customIntents?: Partial<Record<string, IntentReply[]>>
+  private readonly customFallbacks?: Partial<Record<string, string[]>>
+  private readonly ruleEngine?: RuleEngine
+
+  constructor(config: MockEngineConfig = {}) {
+    this.customIntents = config.intents
+    this.customFallbacks = config.fallbackReplies
+    if (config.rules && config.rules.length > 0) {
+      this.ruleEngine = new RuleEngine({ rules: config.rules })
+    }
+  }
+
   async respond(request: ChatEngineRequest): Promise<ChatEngineResponse> {
     const text = request.text.trim()
-    const { id } = detectIntent(text)
     const language = request.language ?? 'en'
-    const set = language === 'bn' ? bnIntents : enIntents
 
-    let reply = pickReply(set, id) ?? pickFallback(language)
+    if (this.ruleEngine) {
+      const ruleResult = await this.ruleEngine.respond(request)
+      // RuleEngine returns a matching rule's result; if it fell back, continue to intents.
+      const isDefaultFallback =
+        ruleResult.text ===
+        "I couldn't find a matching command or data for that query. Try asking in another way." ||
+        ruleResult.text === 'দুঃখিত, এই প্রশ্নের জন্য কোনো নিয়ম বা তথ্য পাওয়া যায়নি।'
+      if (!isDefaultFallback) {
+        return ruleResult
+      }
+    }
+
+    const enSet = this.customIntents?.en ?? defaultEnIntents
+    const bnSet = this.customIntents?.bn ?? defaultBnIntents
+    const { id } = detectIntent(text, { en: enSet, bn: bnSet })
+
+    const activeSet = this.customIntents?.[language] ?? (language === 'bn' ? bnSet : enSet)
+    const matched = pickIntent(activeSet, id)
+
+    if (matched?.handler) {
+      return matched.handler(request)
+    }
+
+    const fallbacks =
+      this.customFallbacks?.[language] ??
+      (language === 'bn' ? defaultBnFallbacks : defaultEnFallbacks)
+    let reply = matched?.replies[0] ?? fallbacks[0] ?? ''
 
     if (request.hasAttachments) {
       const ack = attachmentAck(language)

@@ -1,6 +1,6 @@
 {
   "name": "@125aritrabasakjoy/chatbot-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reusable, framework-agnostic AI chat widget. React core, embeddable in any site via initChat().",
   "license": "MIT",
   "keywords": [
@@ -32,11 +32,18 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/chatbot-sdk.js",
       "default": "./dist/chatbot-sdk.js"
+    },
+    "./server": {
+      "types": "./dist/types/server/index.d.ts",
+      "import": "./dist/server.js",
+      "default": "./dist/server.js"
     }
   },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.json",
+    "build": "vite build && vite build --config vite.iife.config.ts && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
@@ -44,11 +51,16 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
     "sass": "^1.83.0",
     "typescript": "^5.6.3",
-    "vite": "^6.0.3"
+    "vite": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

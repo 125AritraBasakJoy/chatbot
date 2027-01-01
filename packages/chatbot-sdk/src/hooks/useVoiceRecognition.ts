@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import type { ChatLanguage } from '../services/chat/types'
+
 interface UseVoiceRecognitionOptions {
-  lang?: 'en' | 'bn' | null
+  lang?: ChatLanguage | null
   onResult?: (transcript: string) => void
   onEnd?: () => void
 }

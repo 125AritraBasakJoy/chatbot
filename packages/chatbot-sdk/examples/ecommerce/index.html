@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>chatbot-sdk · E-Commerce & Admin Analytics Demo (No AI Required)</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      main { max-width: 780px; margin: 0 auto; padding: 48px 24px; }
+      h1 { font-size: 26px; margin-bottom: 8px; }
+      .cart-bar {
+        margin-top: 16px;
+        padding: 12px 16px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        font-weight: 600;
+      }
+      code { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>E-Commerce Storefront & Admin Assistant Demo</h1>
+      <p>
+        This example runs <strong>without any AI API key</strong> using deterministic
+        <code>rules</code> inside <code>initChat()</code>. Try asking:
+      </p>
+      <ul>
+        <li><code>show sneakers</code> — renders rich product cards with an <strong>Add to Cart</strong> callback</li>
+        <li><code>what about last month sales?</code> — simulates an e-commerce admin panel query</li>
+        <li><code>track order #1042</code> — returns order status</li>
+      </ul>
+      <div class="cart-bar" id="cart-status">Cart: 0 items</div>
+    </main>
+
+    <div id="chat-widget"></div>
+
+    <script src="/dist/chatbot-sdk.iife.js"></script>
+    <script>
+      let cartCount = 0
+      const cartEl = document.getElementById('cart-status')
+
+      const chat = window.ChatbotSdk.initChat({
+        container: '#chat-widget',
+        engineMode: 'rules',
+        branding: {
+          name: 'ShopMate Assistant',
+          statusText: 'Online',
+          greeting: {
+            en: 'Hi! Ask me about **sneakers**, **last month sales**, or **order #1042**.',
+          },
+          quickReplies: {
+            en: ['Show sneakers', 'Last month sales', 'Track order #1042'],
+          },
+        },
+        theme: {
+          vars: {
+            '--chatbot-primary': '#0f62fe',
+            '--chatbot-primary-dark': '#0043ce',
+            '--chatbot-accent': '#42be65',
+            '--chatbot-pale': '#defbe6',
+            '--chatbot-radius': '16px',
+          },
+        },
+        languages: ['en'],
+        features: { languageSelect: false, attachments: true, clearChat: true },
+        persistence: { enabled: true, storageKey: 'ecom_demo_chat' },
+        rules: [
+          {
+            id: 'sales-analytics',
+            match: /last\s*month.*(sell|sale|sales|revenue)|monthly\s*sales/i,
+            handle: () => ({
+              language: 'en',
+              text: '**Last Month Sales Summary**\n- Total Revenue: **$48,920** (+14.2% MoM)\n- Orders Completed: **612**\n- Top Category: Footwear',
+              cards: [
+                {
+                  id: 'report-1',
+                  title: 'Monthly Revenue Report',
+                  subtitle: '612 orders · Avg order $79.93',
+                  price: '$48,920',
+                  badge: '+14.2%',
+                },
+              ],
+            }),
+          },
+          {
+            id: 'product-sneakers',
+            match: ['sneakers', 'shoes', 'catalog'],
+            handle: () => ({
+              language: 'en',
+              text: 'Here are our top-rated sneakers:',
+              cards: [
+                {
+                  id: 'prod-1',
+                  title: 'AeroRun Pro Sneaker',
+                  subtitle: 'Lightweight running shoe · Sizes 7–12',
+                  price: '$129.00',
+                  badge: 'Best Seller',
+                  actions: [
+                    {
+                      id: 'add-prod-1',
+                      label: 'Add to Cart',
+                      kind: 'primary',
+                      payload: { type: 'add_to_cart', productId: 'prod-1', price: 129 },
+                    },
+                  ],
+                },
+              ],
+            }),
+          },
+          {
+            id: 'order-track',
+            match: /order\s*#?\d+/i,
+            handle: (req) => ({
+              language: 'en',
+              text: `Order status for **${req.text}**: Out for delivery (Expected today by 6:00 PM).`,
+            }),
+          },
+        ],
+        onActionClick: (action) => {
+          if (action.payload && action.payload.type === 'add_to_cart') {
+            cartCount += 1
+            cartEl.textContent = `Cart: ${cartCount} item${cartCount === 1 ? '' : 's'}`
+          }
+        },
+      })
+
+      setTimeout(() => chat.open(), 800)
+    </script>
+  </body>
+</html>
