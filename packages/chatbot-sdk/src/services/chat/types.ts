@@ -1,6 +1,10 @@
 export type ChatSender = 'user' | 'bot'
 
-export type ChatLanguage = 'en' | 'bn'
+/** Language code (e.g. 'en', 'bn', 'es', 'ar'). */
+export type ChatLanguage = string
+
+/** Intent identifier (built-in or custom). */
+export type IntentId = string
 
 /** Lightweight identity passed to engines. Host apps are free to attach more. */
 export interface ChatUser {
@@ -21,8 +25,20 @@ export interface ChatAttachment {
 export interface ChatAction {
   id: string
   label: string
-  kind: 'secure' | 'external' | 'onboarding'
-  url: string
+  kind: 'primary' | 'secondary' | 'secure' | 'external' | 'onboarding'
+  url?: string
+  /** Optional structured payload passed to `onActionClick` for in-page actions (e.g. add_to_cart). */
+  payload?: Record<string, unknown>
+}
+
+export interface ChatCard {
+  id: string
+  title: string
+  subtitle?: string
+  price?: string
+  badge?: string
+  imageUrl?: string
+  actions?: ChatAction[]
 }
 
 export interface ChatCitation {
@@ -36,32 +52,12 @@ export interface ChatMessage {
   text?: string
   attachments?: ChatAttachment[]
   actions?: ChatAction[]
+  cards?: ChatCard[]
   sources?: ChatCitation[]
   timestamp: Date
   isVoice?: boolean
+  isStreaming?: boolean
 }
-
-export type IntentId =
-  | 'greeting'
-  | 'aboutBank'
-  | 'account'
-  | 'savings'
-  | 'fixedDeposit'
-  | 'loan'
-  | 'homeLoan'
-  | 'card'
-  | 'branch'
-  | 'contact'
-  | 'rates'
-  | 'app'
-  | 'payroll'
-  | 'islamic'
-  | 'sme'
-  | 'remittance'
-  | 'document'
-  | 'thanks'
-  | 'bye'
-  | 'fallback'
 
 export interface ChatTurn {
   role: 'user' | 'model'
@@ -77,9 +73,9 @@ export interface ChatEngineRequest {
   text: string
   hasAttachments: boolean
   attachmentNames: string[]
-  /** The language the user selected for replies ('en' | 'bn'). */
+  /** The language the user selected for replies (e.g. 'en' | 'bn'). */
   language?: ChatLanguage
-  /** Previous conversation turns (oldest → newest), before the current message. */
+  /** Previous conversation turns (oldest -> newest), before the current message. */
   history?: ChatTurn[]
   /** Attachments on the current message, for engines that can read them. */
   attachments?: ChatAttachment[]
@@ -93,14 +89,25 @@ export interface ChatEngineResponse {
   text: string
   language: ChatLanguage
   actions?: ChatAction[]
+  cards?: ChatCard[]
+  sources?: ChatCitation[]
+}
+
+export interface ChatEngineStreamChunk {
+  textDelta?: string
+  done?: boolean
+  language?: ChatLanguage
+  actions?: ChatAction[]
+  cards?: ChatCard[]
   sources?: ChatCitation[]
 }
 
 /**
  * Contract every reply engine must implement.
- * The UI only talks to the engine through the configured service, so swapping
- * the mock for a real API later is a configuration change, not a UI rewrite.
+ * Implement `respond` for standard request/response, and optionally
+ * `respondStream` for token-by-token streaming.
  */
 export interface ChatEngine {
   respond(request: ChatEngineRequest): Promise<ChatEngineResponse>
+  respondStream?(request: ChatEngineRequest): AsyncIterable<ChatEngineStreamChunk>
 }

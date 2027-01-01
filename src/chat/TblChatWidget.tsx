@@ -8,6 +8,14 @@ const TBL_BRANDING = {
   name: 'TBL Nondini',
   avatarUrl: TBL_ICON_URL,
   statusText: 'Online',
+  quickReplies: {
+    en: ['Account opening', 'Loan', 'Credit card', 'Branch / ATM', 'Rates', 'Call Center'],
+    bn: ['একাউন্ট খোলা', 'লোন', 'ক্রেডিট কার্ড', 'ব্রাঞ্চ / এটিএম', 'রেট', 'কল সেন্টার'],
+  },
+  voiceWelcome: {
+    en: 'Hello! I am TBL Nondini, your virtual assistant for Trust Bank. How can I help you today?',
+    bn: 'হ্যালো! আমি টিবিএল নন্দিনী, ট্রাস্ট ব্যাংকের ভার্চুয়াল সহকারী। আপনাকে কীভাবে সাহায্য করতে পারি?',
+  },
 }
 
 const TBL_THEME = {

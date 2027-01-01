@@ -1,7 +1,7 @@
 import type { UseChat } from '../../hooks/useChat'
 import { useChatContext } from '../../context'
 import Avatar from './Avatar'
-import { IconGlobe, IconTimes } from '../icons'
+import { IconGlobe, IconTimes, IconTrash } from '../icons'
 
 const ChatHeader = ({ chat }: { chat: UseChat }) => {
   const config = useChatContext()
@@ -31,17 +31,34 @@ const ChatHeader = ({ chat }: { chat: UseChat }) => {
         </div>
       </div>
       <div className="chatbot__header-right">
-        {chat.language !== null && config.features.languageSelect && (
+        {config.features.clearChat && chat.messages.length > 0 && (
+          <button
+            className="chatbot__lang-btn"
+            onClick={chat.clearHistory}
+            aria-label="Clear chat"
+            title="Clear chat"
+            type="button"
+          >
+            <IconTrash />
+          </button>
+        )}
+        {chat.language !== null && config.features.languageSelect && config.languages.length > 1 && (
           <button
             className="chatbot__lang-btn"
             onClick={chat.showLanguagePicker}
             aria-label="Change language"
             title="Change language"
+            type="button"
           >
             <IconGlobe />
           </button>
         )}
-        <button className="chatbot__close" onClick={chat.close} aria-label="Close chat">
+        <button
+          className="chatbot__close"
+          onClick={chat.close}
+          aria-label="Close chat"
+          type="button"
+        >
           <IconTimes />
         </button>
       </div>

@@ -8,10 +8,15 @@
   ],
   "scripts": {
     "dev": "vite",
+    "start": "vite",
     "build": "npm run build -w @125aritrabasakjoy/chatbot-sdk && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:sdk": "npm run build -w @125aritrabasakjoy/chatbot-sdk"
+    "build:sdk": "npm run build -w @125aritrabasakjoy/chatbot-sdk",
+    "typecheck:sdk": "npm run typecheck -w @125aritrabasakjoy/chatbot-sdk",
+    "test": "npm run test -w @125aritrabasakjoy/chatbot-sdk",
+    "test:watch": "npm run test:watch -w @125aritrabasakjoy/chatbot-sdk",
+    "demo:sdk": "npm run build:sdk && vite packages/chatbot-sdk --open /examples/ecommerce/index.html"
   },
   "dependencies": {
     "@125aritrabasakjoy/chatbot-sdk": "*",

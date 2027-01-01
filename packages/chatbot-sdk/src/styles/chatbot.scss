@@ -744,6 +744,146 @@
     font-weight: 600;
   }
 
+  // ===== Rich Cards & Attachments =====
+  &__cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  &__card {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--chatbot-white, #ffffff);
+  }
+
+  &__card-img {
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    display: block;
+  }
+
+  &__card-body {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__card-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--chatbot-dark, #1a1a1a);
+  }
+
+  &__card-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--chatbot-pale, #c9e4c0);
+    color: var(--chatbot-primary-dark, #006400);
+    white-space: nowrap;
+  }
+
+  &__card-subtitle {
+    font-size: 12px;
+    color: #555;
+  }
+
+  &__card-price {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--chatbot-primary, #00793e);
+  }
+
+  &__action--primary {
+    background: var(--chatbot-primary, #00793e);
+    color: var(--chatbot-white, #ffffff);
+    border: none;
+  }
+
+  &__action--secondary {
+    background: var(--chatbot-gray, #f4f4f4);
+    color: var(--chatbot-dark, #1a1a1a);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  &__attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  &__attachment-img {
+    max-width: 180px;
+    max-height: 140px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+
+  &__attachment-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  &__file-input {
+    display: none;
+  }
+
+  &__pending-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 4px 6px;
+  }
+
+  &__pending-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: var(--chatbot-gray, #f4f4f4);
+    color: var(--chatbot-dark, #1a1a1a);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  &__pending-name {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__pending-remove {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    font-size: 12px;
+  }
+
   // ===== Animations =====
   @keyframes spin {
     to { transform: rotate(360deg); }
